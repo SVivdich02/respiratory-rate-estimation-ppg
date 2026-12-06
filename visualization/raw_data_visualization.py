@@ -1,23 +1,11 @@
-import pandas as pd
 import argparse
 import plotly.graph_objects as go
-from pathlib import Path
 from plotly.subplots import make_subplots
-
-#finding root directory
-ROOT_DIR = Path(__file__).resolve().parent.parent
+from utils.session_io import get_session_dir, list_sessions, load_session
 
 def visualize_session(session_number):
     #load MPU and MAX data for the session
-    session_dir = ROOT_DIR / "data" / f"session_{session_number}"
-
-    df_max = pd.read_csv(session_dir / f"max_{session_number}.csv")
-    df_mpu = pd.read_csv(session_dir / f"mpu_{session_number}.csv")
-
-    #align both sensors to a shared time start
-    first_time = min(df_max["t_ms"].iloc[0], df_mpu["t_ms"].iloc[0]) # maybe max to cut off the missing values?
-    df_max["t_s"] = (df_max["t_ms"] - first_time) / 1000
-    df_mpu["t_s"] = (df_mpu["t_ms"] - first_time) / 1000
+    df_max, df_mpu = load_session(session_number)
 
     plots = {
         "Red": (df_max, ["red"]),
@@ -57,16 +45,13 @@ def visualize_session(session_number):
     fig.update_xaxes(rangeslider=dict(visible=True, thickness=0.04), row=len(plots), col=1)
 
     #save interactive plot to the session folder
-    output_path = session_dir / f"plot_{session_number}.html"
+    output_path = get_session_dir(session_number) / f"plot_{session_number}.html"
     fig.write_html(output_path)
     print(f"Saved: {output_path}")
 
 def visualize_all_sessions():
     #loop through all session folders in chronological order
-    sessions_dir = ROOT_DIR / "data"
-
-    for folder in sorted(sessions_dir.glob("session_*")):
-        session_number = folder.name.replace("session_", "")
+    for session_number in list_sessions():
         visualize_session(session_number)
 
 if __name__ == "__main__":

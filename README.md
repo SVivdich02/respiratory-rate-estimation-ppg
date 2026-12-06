@@ -1,6 +1,11 @@
 # respiratory-rate-estimation-ppg
 
-This script loads raw PPG and IMU sensor data, syncs them by time, and saves an interactive HTML plot in each session folder. To start, activate `.venv` and run the script with a session number (or leave it blank to run all sessions).
+This script loads raw PPG and IMU sensor data, syncs them by time, and saves an interactive HTML plot in each session folder.
+
+## Structure
+- `data/` – raw sensor CSV files grouped by session
+- `utils/` – shared helpers for loading session files
+- `visualization/` – script to generate interactive HTML plots
 
 ## Requirements
 - pandas 3.1.2
@@ -9,8 +14,8 @@ This script loads raw PPG and IMU sensor data, syncs them by time, and saves an 
 
 ## Usage
 ```bash
-# Activate virtual environment
-source .venv/bin/activate (do we need to write it?)
+# Activate virtual environment (macOS/Linux)
+source .venv/bin/activate
 
 # Visualize a single session
 python visualization/raw_data_visualization.py <session_number>

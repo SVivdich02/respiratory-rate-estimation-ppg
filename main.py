@@ -1,0 +1,3 @@
+from visualization.raw_data_visualization import visualize_all_sessions
+
+visualize_all_sessions()
