@@ -1,0 +1,306 @@
+{
+  "session": "20261201_121032_228143",
+  "status": "FAIL",
+  "max30102": {
+    "status": "FAIL",
+    "sampling_rate": {
+      "status": "FAIL",
+      "fs_hz": 99.4705,
+      "duration_s": 124.198,
+      "n_samples": 12355
+    },
+    "time_axis": {
+      "status": "PASS",
+      "non_monotonic_count": 0,
+      "jitter_ms": 0.0063
+    },
+    "gaps": {
+      "status": "PASS",
+      "gap_count": 0,
+      "max_gap_ms": 10.076
+    },
+    "sensor_status": {
+      "status": "PASS",
+      "channels": {
+        "red": {
+          "status": "PASS",
+          "nan_count": 0,
+          "flatline_segments": 0,
+          "clip_count": 0
+        },
+        "ir": {
+          "status": "PASS",
+          "nan_count": 0,
+          "flatline_segments": 0,
+          "clip_count": 0
+        }
+      }
+    },
+    "bad_segments": []
+  },
+  "mpu6050": {
+    "status": "FAIL",
+    "sampling_rate": {
+      "status": "FAIL",
+      "fs_hz": 105.2838,
+      "duration_s": 117.34,
+      "n_samples": 12355
+    },
+    "time_axis": {
+      "status": "PASS",
+      "non_monotonic_count": 0,
+      "jitter_ms": 0.1442
+    },
+    "gaps": {
+      "status": "PASS",
+      "gap_count": 0,
+      "max_gap_ms": 10.021
+    },
+    "sensor_status": {
+      "status": "FAIL",
+      "channels": {
+        "a_x": {
+          "status": "PASS",
+          "nan_count": 0,
+          "flatline_segments": 0,
+          "clip_count": 0
+        },
+        "a_y": {
+          "status": "PASS",
+          "nan_count": 0,
+          "flatline_segments": 0,
+          "clip_count": 0
+        },
+        "a_z": {
+          "status": "PASS",
+          "nan_count": 0,
+          "flatline_segments": 0,
+          "clip_count": 0
+        },
+        "g_x": {
+          "status": "PASS",
+          "nan_count": 0,
+          "flatline_segments": 0,
+          "clip_count": 0
+        },
+        "g_y": {
+          "status": "PASS",
+          "nan_count": 0,
+          "flatline_segments": 0,
+          "clip_count": 0
+        },
+        "g_z": {
+          "status": "FAIL",
+          "nan_count": 0,
+          "flatline_segments": 29,
+          "clip_count": 0
+        }
+      }
+    },
+    "bad_segments": [
+      {
+        "t_start": 2.829498999999996,
+        "t_end": 2.9142489999999963,
+        "n_samples": 10,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 9.03820199999999,
+        "t_end": 9.123523,
+        "n_samples": 10,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 12.583356999999989,
+        "t_end": 12.697305999999998,
+        "n_samples": 13,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 14.826165999999997,
+        "t_end": 14.921667000000001,
+        "n_samples": 11,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 16.309203999999998,
+        "t_end": 16.394414999999995,
+        "n_samples": 10,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 16.801337,
+        "t_end": 16.896597999999997,
+        "n_samples": 11,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 20.194101999999997,
+        "t_end": 20.317614000000003,
+        "n_samples": 14,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 25.047559999999997,
+        "t_end": 25.14299399999999,
+        "n_samples": 11,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 27.09946299999999,
+        "t_end": 27.242205999999992,
+        "n_samples": 16,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 28.773357999999995,
+        "t_end": 28.877625,
+        "n_samples": 12,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 35.14411099999999,
+        "t_end": 35.248537,
+        "n_samples": 12,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 36.03797899999999,
+        "t_end": 36.170702999999996,
+        "n_samples": 15,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 37.206517999999996,
+        "t_end": 37.310720999999994,
+        "n_samples": 12,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 39.53199699999999,
+        "t_end": 39.61697499999999,
+        "n_samples": 10,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 40.07266499999999,
+        "t_end": 40.157669999999996,
+        "n_samples": 10,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 40.784884999999996,
+        "t_end": 40.86998599999999,
+        "n_samples": 10,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 41.202931,
+        "t_end": 41.29804699999999,
+        "n_samples": 11,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 41.876231,
+        "t_end": 41.96105399999999,
+        "n_samples": 10,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 43.48047099999999,
+        "t_end": 43.58469399999999,
+        "n_samples": 12,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 45.35353099999999,
+        "t_end": 45.45878099999999,
+        "n_samples": 12,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 49.84515,
+        "t_end": 49.940042,
+        "n_samples": 11,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 50.72879399999999,
+        "t_end": 50.813409,
+        "n_samples": 10,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 53.61653499999999,
+        "t_end": 53.701523,
+        "n_samples": 10,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 53.777024999999995,
+        "t_end": 53.88121299999999,
+        "n_samples": 12,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 54.40434399999998,
+        "t_end": 54.50830900000001,
+        "n_samples": 12,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 54.55516399999999,
+        "t_end": 54.650521000000005,
+        "n_samples": 11,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 59.256573,
+        "t_end": 59.34225699999998,
+        "n_samples": 10,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 67.97661299999999,
+        "t_end": 68.110041,
+        "n_samples": 15,
+        "channel": "g_z",
+        "reason": "flatline"
+      },
+      {
+        "t_start": 91.550832,
+        "t_end": 91.65484599999999,
+        "n_samples": 12,
+        "channel": "g_z",
+        "reason": "flatline"
+      }
+    ]
+  }
+}
