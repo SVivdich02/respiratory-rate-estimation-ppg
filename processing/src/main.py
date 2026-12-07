@@ -35,6 +35,19 @@ class SampleBuffer:
         self.values.clear()
 
 
+def validate_init_event_field_schemas():
+    # Ensure MAX and MPU field lists have no duplicates and do not overlap
+    # This is necessary to avoid ambiguity about what type of event the received field belongs to
+    if len(FIELDS_MAX_EVENT) != len(set(FIELDS_MAX_EVENT)):
+        raise ValueError(f"Duplicate field names in FIELDS_MAX_EVENT: {FIELDS_MAX_EVENT}")
+    if len(FIELDS_MPU_EVENT) != len(set(FIELDS_MPU_EVENT)):
+        raise ValueError(f"Duplicate field names in FIELDS_MPU_EVENT: {FIELDS_MPU_EVENT}")
+
+    overlap = set(FIELDS_MAX_EVENT) & set(FIELDS_MPU_EVENT)
+    if overlap:
+        raise ValueError(f"Overlapping fields between FIELDS_MAX_EVENT and FIELDS_MPU_EVENT: {sorted(overlap)}")
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Setup")
     parser.add_argument("--port", required=True, help="Serial port (required)")
@@ -79,8 +92,24 @@ def log_error(
         message: str,
         current_values: Optional[Dict[str, Union[int, float]]] = None,
 ) -> None:
+    """Increment error counter and write a plain-text timestamped entry to the error log.
+
+    Parameters
+    ----------
+    fh_log : file_handle
+        file_handle corresponding to the log file
+    stats : Stats
+        an object that collects statistics on processed events
+    log_level : string
+        logged event level (e.g. ERROR, WARNING, INFO, DEBUG)
+    message : string
+        message that explains the logged event in detail
+    current_values : Dict (optional)
+        fields of the current sample that were collected before the occurrence of the logged event
+    """
+
     stats.errors += 1
-    ts = datetime.now().isoformat(timespec="seconds")
+    ts = datetime.now().isoformat(timespec="milliseconds")
     if current_values:
         line = f"[{ts}] {log_level}: {message} | current_values={current_values}\n"
     else:
@@ -202,7 +231,21 @@ def process_event_stream(ser, writer_max, writer_mpu, fh_log, flush_targets, sta
             continue
 
         if key == expected_fields[-1]: # the last field expected for this type
-        # todo Sofia: add check
+            if (
+                    current.event_type is None
+                    or len(current.values) != len(expected_fields)
+                    or list(current.values.keys()) != expected_fields
+            ):
+                log_error(
+                    fh_log,
+                    stats,
+                    "ERROR",
+                    f"Incomplete {event_type} sample at final field {key}; sample dropped",
+                    current.values,
+                )
+                current.reset()
+                continue
+
             if event_type == "MAX":
                 write_record(writer_max, FIELDS_MAX_EVENT, current.values)
                 stats.max_accepted += 1
@@ -225,6 +268,8 @@ def flush_all(file_handles: List) -> None:
 
 
 def main():
+    validate_init_event_field_schemas()
+
     args = parse_args()
     port = args.port
     stats = Stats()
@@ -232,7 +277,7 @@ def main():
     now = datetime.now()
     file_max = Path.cwd() / f"max_{now:%Y%m%d_%H%M%S_%f}.csv"
     file_mpu = Path.cwd() / f"mpu_{now:%Y%m%d_%H%M%S_%f}.csv"
-    file_log = Path.cwd() / f"log_{now:%Y%m%d_%H%M%S_%f}.csv"
+    file_log = Path.cwd() / f"log_{now:%Y%m%d_%H%M%S_%f}.log"
 
     try:
         with (
