@@ -32,15 +32,16 @@ def check_sampling_rate(df, time_col="t_s", target_fs=100.0, tol_pct=0.5):
 
 
 #check problems with time
-def check_time_axis(df, time_col="t_s", dt_col="dt_us", max_jitter_ms=1.0):
+def check_time_axis(df, time_col="t_s", dt_col="max_dt_us", max_jitter_ms=1.0):
     if len(df) < 2:
         return {"status": "FAIL", "reason": "less_than_2_samples"}
 
     dt_ms = df[dt_col] / 1000.0
     mask = df[time_col].diff().dropna() <= 0
     non_monotonic_count = int(mask.sum())
-    jitter_ms = float(dt_ms.std())
 
+    jitter_ms = float(dt_ms.std())
+    #TODO: add with time the same validation
     status = "PASS" if (jitter_ms < max_jitter_ms and non_monotonic_count == 0) else "FAIL"
 
     return {
@@ -51,7 +52,7 @@ def check_time_axis(df, time_col="t_s", dt_col="dt_us", max_jitter_ms=1.0):
 
 
 #check gaps
-def check_gaps(df, time_col="t_s", dt_col="dt_us", gap_threshold_ms=15.0, max_allowed_gaps=0):
+def check_gaps(df, time_col="t_s", dt_col="max_dt_us", gap_threshold_ms=15.0, max_allowed_gaps=0):
     if len(df) < 2:
         return {"status": "FAIL", "reason": "less_than_2_samples", "bad_segments": []}
 
@@ -179,10 +180,10 @@ def _get_start_time(segment):
 
 
 #run all checks for one sensor
-def _validate_sensor(df, channels, min_val=None, max_val=None):
+def _validate_sensor(df, channels, min_val=None, max_val=None, name="max"):
     sr = check_sampling_rate(df)
-    ta = check_time_axis(df)
-    gaps = check_gaps(df)
+    ta = check_time_axis(df, dt_col=name+"_t_ms")
+    gaps = check_gaps(df, dt_col=name+"_t_ms")
     sensor = check_sensor_status(df, channels=channels, min_val=min_val, max_val=max_val)
 
     checks = [sr["status"], ta["status"], gaps["status"], sensor["status"]]
@@ -206,8 +207,8 @@ def validate_session(session_number):
     #load MPU and MAX data for the session
     df_max, df_mpu = load_session(session_number)
 
-    max_report = _validate_sensor(df_max, channels=MAX_CHANNELS, min_val=0, max_val=262143)
-    mpu_report = _validate_sensor(df_mpu, channels=MPU_CHANNELS)
+    max_report = _validate_sensor(df_max, channels=MAX_CHANNELS, min_val=0, max_val=262143, name="max")
+    mpu_report = _validate_sensor(df_mpu, channels=MPU_CHANNELS, name="mpu")
 
     overall = "PASS" if (max_report["status"] == "PASS" and mpu_report["status"] == "PASS") else "FAIL"
 
