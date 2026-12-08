@@ -119,7 +119,7 @@ def _extract_segments(df, mask, time_col, reason, channel, min_samples=1):
 
 
 #check sensor status (NaN, flatline, clipping)
-def check_sensor_status(df, channels, time_col="t_s", flatline_min_samples=10, min_val=None, max_val=None):
+def check_sensor_status(df, channels, time_col="t_s", flatline_min_samples=50, min_val=None, max_val=None):
     if len(df) < 2:
         return {"status": "FAIL", "reason": "less_than_2_samples", "bad_segments": []}
 
