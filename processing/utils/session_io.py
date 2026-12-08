@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT_DIR / "data"
+DATA_DIR = ROOT_DIR / "recorded_data"
 
 def get_session_dir(session_number: str) -> Path:
     session_dir = DATA_DIR / f"session_{session_number}"
@@ -26,8 +26,8 @@ def load_session(session_number: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     df_max = pd.read_csv(session_dir / f"max_{session_number}.csv")
     df_mpu = pd.read_csv(session_dir / f"mpu_{session_number}.csv")
 
-    first_time = min(df_max["t_ms"].iloc[0], df_mpu["t_ms"].iloc[0])
-    df_max["t_s"] = (df_max["t_ms"] - first_time) / 1000
-    df_mpu["t_s"] = (df_mpu["t_ms"] - first_time) / 1000
+    first_time = min(df_max["max_t_ms"].iloc[0], df_mpu["mpu_t_ms"].iloc[0])
+    df_max["t_s"] = (df_max["max_t_ms"] - first_time) / 1000
+    df_mpu["t_s"] = (df_mpu["mpu_t_ms"] - first_time) / 1000
 
     return df_max, df_mpu
