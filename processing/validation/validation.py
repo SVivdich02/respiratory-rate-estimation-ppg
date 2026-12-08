@@ -182,8 +182,8 @@ def _get_start_time(segment):
 #run all checks for one sensor
 def _validate_sensor(df, channels, min_val=None, max_val=None, name="max"):
     sr = check_sampling_rate(df)
-    ta = check_time_axis(df, dt_col=name+"_t_ms")
-    gaps = check_gaps(df, dt_col=name+"_t_ms")
+    ta = check_time_axis(df, dt_col=name+"_dt_us")
+    gaps = check_gaps(df, dt_col=name+"_dt_us")
     sensor = check_sensor_status(df, channels=channels, min_val=min_val, max_val=max_val)
 
     checks = [sr["status"], ta["status"], gaps["status"], sensor["status"]]
