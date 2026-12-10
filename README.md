@@ -11,6 +11,8 @@ This script loads raw PPG and IMU sensor data, syncs them by time, and saves an 
 - pandas 3.1.2
 - plotly 7.2.0
 - numpy 2.5.5
+- neurokit2 0.3.0
+- pyarrow 26.0.1 (for parquet)
 
 ## Usage
 ```bash
