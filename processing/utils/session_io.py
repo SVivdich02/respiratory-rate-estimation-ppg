@@ -31,3 +31,14 @@ def load_session(session_number: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     df_mpu["t_s"] = (df_mpu["mpu_t_ms"] - first_time) / 1000
 
     return df_max, df_mpu
+
+def load_session_parquet(session_number: str, channel: str) -> pd.DataFrame:
+    session_dir = get_session_dir(session_number)
+    df = pd.read_parquet(session_dir / f"{channel}_{session_number}_pr.parquet", engine='pyarrow')
+
+    return df
+
+def save_session_parquet(df, session_number: str, channel: str) -> None:
+    session_dir = get_session_dir(session_number)
+
+    df.to_parquet(session_dir / f"{channel}_{session_number}_pr.parquet", engine='pyarrow')

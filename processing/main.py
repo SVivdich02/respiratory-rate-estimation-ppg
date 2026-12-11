@@ -1,5 +1,7 @@
-from visualization.raw_data_visualization import visualize_all_sessions
+from preprocessing.preprocessing_ppg import preprocess_all_ppg_sessions
+from visualization.data_visualization import visualize_all_sessions
 from validation.validation import validate_all_sessions
 
-visualize_all_sessions()
+preprocess_all_ppg_sessions()
 validate_all_sessions()
+visualize_all_sessions()
