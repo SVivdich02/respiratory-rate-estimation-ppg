@@ -12,7 +12,7 @@ def resample_to_uniform(df, channels, target_fs=100.0, time_col="t_s") -> pd.Dat
 
     return df_uniform
 
-
+#TODO: test different order values
 def bandpass_filter(df, channels, lowcut=0.1, highcut=10.0, fs=100.0, order=4):
     df_filtered = df.copy()
 
@@ -23,7 +23,7 @@ def bandpass_filter(df, channels, lowcut=0.1, highcut=10.0, fs=100.0, order=4):
 
     return df_filtered
 
-
+#TODO:think about resampling
 def trim_edges(df, trim_sec=2.0, fs=100.0):
     n_trim = int(trim_sec * fs)
 

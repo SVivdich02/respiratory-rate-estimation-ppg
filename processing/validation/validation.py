@@ -1,7 +1,7 @@
 import argparse
 import json
 import pandas as pd
-from utils.session_io import get_session_dir, list_sessions, load_session
+from utils.session_io import get_session_dir, list_sessions, load_session, load_session_parquet
 
 #config
 MAX_CHANNELS = ["red", "ir"]
@@ -178,15 +178,42 @@ def check_sensor_status(df, channels, time_col="t_s", flatline_min_samples=50, m
 def _get_start_time(segment):
     return segment["t_start"]
 
+def validate_ppg_quality(session_number):
+    df_max = load_session_parquet(session_number, "max")
+    channel_reports = {}
+    has_issues = False
+
+    for channel in ["ir", "red"]:
+        mean_value = df_max[f"{channel}_quality"].mean()
+        std_value  = df_max[f"{channel}_quality"].std()
+
+        status = "FAIL" if mean_value < 0.5 else "PASS"
+        if status == "FAIL":
+            has_issues = True
+
+        channel_reports[channel] = {
+                    "status": status,
+                    "mean_value": mean_value,
+                    "std_value": std_value,
+                }
+
+    return {
+            "status": "FAIL" if has_issues else "PASS",
+            "channels": channel_reports,
+        }
+
 
 #run all checks for one sensor
-def _validate_sensor(df, channels, min_val=None, max_val=None, name="max"):
+def _validate_sensor(df, channels, min_val=None, max_val=None, name="max", session_number="1"):
     sr = check_sampling_rate(df)
     ta = check_time_axis(df, dt_col=name+"_dt_us")
     gaps = check_gaps(df, dt_col=name+"_dt_us")
     sensor = check_sensor_status(df, channels=channels, min_val=min_val, max_val=max_val)
-
-    checks = [sr["status"], ta["status"], gaps["status"], sensor["status"]]
+    quality = None
+    if name == "max":
+        quality = validate_ppg_quality(session_number)
+    #TODO: rewrite this part
+    checks = [sr["status"], ta["status"], gaps["status"], sensor["status"], "PASS" if name=="mpu" else quality["status"]]
     overall = "FAIL" if "FAIL" in checks else "PASS"
 
     #combine bad segments from all checks
@@ -199,6 +226,7 @@ def _validate_sensor(df, channels, min_val=None, max_val=None, name="max"):
         "time_axis": ta,
         "gaps": gaps,
         "sensor_status": sensor,
+        "sensor_quality": quality,
         "bad_segments": bad_segments,
     }
 
@@ -207,8 +235,8 @@ def validate_session(session_number):
     #load MPU and MAX data for the session
     df_max, df_mpu = load_session(session_number)
 
-    max_report = _validate_sensor(df_max, channels=MAX_CHANNELS, min_val=0, max_val=262143, name="max")
-    mpu_report = _validate_sensor(df_mpu, channels=MPU_CHANNELS, name="mpu")
+    max_report = _validate_sensor(df_max, channels=MAX_CHANNELS, min_val=0, max_val=262143, name="max", session_number=session_number)
+    mpu_report = _validate_sensor(df_mpu, channels=MPU_CHANNELS, name="mpu", session_number=session_number)
 
     overall = "PASS" if (max_report["status"] == "PASS" and mpu_report["status"] == "PASS") else "FAIL"
 

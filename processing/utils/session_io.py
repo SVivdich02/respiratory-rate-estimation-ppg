@@ -40,5 +40,5 @@ def load_session_parquet(session_number: str, channel: str) -> pd.DataFrame:
 
 def save_session_parquet(df, session_number: str, channel: str) -> None:
     session_dir = get_session_dir(session_number)
-    
+
     df.to_parquet(session_dir / f"{channel}_{session_number}_pr.parquet", engine='pyarrow')
