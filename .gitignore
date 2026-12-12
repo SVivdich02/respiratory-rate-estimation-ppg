@@ -227,5 +227,6 @@ __marimo__/
 
 # Processing
 recorded_data/
+code_drafts/
 
 .DS_Store
