@@ -52,10 +52,20 @@ def visualize_session(session_number):
 def visualize_processed_session(session_number, channel="max"):
     df_max = load_session_parquet(session_number, channel)
 
-    plots = {
-        "Red": (df_max, ["red", "red_quality"]),
-        "IR": (df_max, ["ir", "ir_quality"]),
-    }
+    if channel == "max":
+        plots = {
+            "Red": (df_max, ["red", "red_quality"]),
+            "IR": (df_max, ["ir", "ir_quality"]),
+        }
+    else:
+        plots = {
+            "a_x": (df_max, ["a_x", "a_x_quality"]),
+            "a_y": (df_max, ["a_y", "a_y_quality"]),
+            "a_z": (df_max, ["a_z", "a_z_quality"]),
+            "g_x": (df_max, ["g_x", "g_x_quality"]),
+            "g_y": (df_max, ["g_y", "g_y_quality"]),
+            "g_z": (df_max, ["g_z", "g_z_quality"]),
+        }
 
     fig = make_subplots(
         rows=len(plots),
@@ -102,7 +112,8 @@ def visualize_all_sessions():
     #loop through all session folders in chronological order
     for session_number in list_sessions():
         visualize_session(session_number)
-        visualize_processed_session(session_number)
+        visualize_processed_session(session_number, "max")
+        visualize_processed_session(session_number, "mpu")
 
 if __name__ == "__main__":
     #parse optional session ID from the command line

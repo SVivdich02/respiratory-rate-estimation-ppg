@@ -203,6 +203,31 @@ def validate_ppg_quality(session_number):
         }
 
 
+def validate_mpu_quality(session_number):
+    df_mpu = load_session_parquet(session_number, "mpu")
+    channel_reports = {}
+    has_issues = False
+
+    for channel in ["a_x", "a_y", "a_z", "g_x", "g_y", "g_z"]:
+        mean_value = df_mpu[f"{channel}_quality"].mean()
+        std_value  = df_mpu[f"{channel}_quality"].std()
+
+        status = "FAIL" if mean_value < 0.5 else "PASS"
+        if status == "FAIL":
+            has_issues = True
+
+        channel_reports[channel] = {
+                    "status": status,
+                    "mean_value": mean_value,
+                    "std_value": std_value,
+                }
+
+    return {
+            "status": "FAIL" if has_issues else "PASS",
+            "channels": channel_reports,
+        }
+
+
 #run all checks for one sensor
 def _validate_sensor(df, channels, min_val=None, max_val=None, name="max", session_number="1"):
     sr = check_sampling_rate(df)
@@ -212,8 +237,11 @@ def _validate_sensor(df, channels, min_val=None, max_val=None, name="max", sessi
     quality = None
     if name == "max":
         quality = validate_ppg_quality(session_number)
+    elif name == "mpu":
+        quality = validate_mpu_quality(session_number)
+
     #TODO: rewrite this part
-    checks = [sr["status"], ta["status"], gaps["status"], sensor["status"], "PASS" if name=="mpu" else quality["status"]]
+    checks = [sr["status"], ta["status"], gaps["status"], sensor["status"], quality["status"]]
     overall = "FAIL" if "FAIL" in checks else "PASS"
 
     #combine bad segments from all checks
