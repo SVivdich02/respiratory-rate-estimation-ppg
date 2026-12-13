@@ -274,6 +274,7 @@ def main():
     port = args.port
     stats = Stats()
 
+    # todo Sofia: rewrite
     now = datetime.now()
     file_max = Path.cwd() / f"max_{now:%Y%m%d_%H%M%S_%f}.csv"
     file_mpu = Path.cwd() / f"mpu_{now:%Y%m%d_%H%M%S_%f}.csv"
