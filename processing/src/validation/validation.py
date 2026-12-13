@@ -3,8 +3,8 @@ from functools import lru_cache
 
 import pandas as pd
 
-from src.constants import MAX_CHANNELS, MAX_NAME, MPU_CHANNELS, MPU_NAME
-from src.validation.config import ValidationConfig
+from constants import MAX_CHANNELS, MAX_NAME, MPU_CHANNELS, MPU_NAME
+from validation.config import ValidationConfig
 from utils.session_io import list_sessions, load_session, get_session_dir, load_session_parquet
 
 

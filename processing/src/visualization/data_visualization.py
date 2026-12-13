@@ -1,7 +1,8 @@
 import argparse
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
-from utils.session_io import get_session_dir, list_sessions, load_session, load_session_parquet
+from scipy import signal
+from utils.session_io import get_session_dir, list_sessions, load_session, load_session_parquet, save_plot_html
 
 
 def visualize_session(session_number):
@@ -46,9 +47,8 @@ def visualize_session(session_number):
     fig.update_xaxes(rangeslider=dict(visible=True, thickness=0.04), row=len(plots), col=1)
 
     # save interactive plot to the session folder
-    output_path = get_session_dir(session_number) / f"plot_{session_number}.html"
-    fig.write_html(output_path)
-    print(f"Saved: {output_path}")
+    save_plot_html(session_number=session_number, fig=fig, filename=f"plot_{session_number}.html", folder="raw_session_visualization", type="visualization")
+
 
 
 def visualize_processed_session(session_number, channel):
@@ -106,10 +106,58 @@ def visualize_processed_session(session_number, channel):
     fig.update_xaxes(showticklabels=True, title_text="Time (s)")
     fig.update_xaxes(rangeslider=dict(visible=True, thickness=0.04), row=len(plots), col=1)
 
-    output_path = get_session_dir(session_number) / f"plot_processed_{channel}_{session_number}.html"
-    fig.write_html(output_path)
-    print(f"Saved: {output_path}")
+    save_plot_html(session_number=session_number, fig=fig, filename=f"plot_processed_{channel}_{session_number}.html", folder="processed_session_visualization", type="visualization")
 
+def visualize_steps(session_number, steps: dict, channel, fs):
+    step_names = list(steps.keys())
+    total_rows = len(step_names) + 1 
+
+    fig = make_subplots(
+        rows=total_rows,
+        cols=1,
+        shared_xaxes=False,
+        vertical_spacing=0.05,
+        subplot_titles=step_names + [f"Welch PSD ({channel}): resampled vs bandpass"],
+    )
+
+    for row_number, name in enumerate(step_names, start=1):
+        df_step = steps[name]
+        legend_name = "legend" if row_number == 1 else f"legend{row_number}"
+        yaxis_name = "yaxis" if row_number == 1 else f"yaxis{row_number}"
+
+        fig.add_trace(
+            go.Scattergl(x=df_step["t_s"], y=df_step[channel], mode="lines", name=f"{channel} ({name})", legend=legend_name),
+            row=row_number,
+            col=1,
+        )
+
+        if row_number > 1:
+            fig.update_xaxes(matches="x", row=row_number, col=1)
+
+        y_top = fig.layout[yaxis_name].domain[1]; fig.update_layout({legend_name: dict(y=y_top, yanchor="top", title=name)})
+
+    psd_row = total_rows
+    psd_legend = f"legend{psd_row}"
+    psd_yaxis = f"yaxis{psd_row}"
+
+    for key in ["1_resampled", "3_bandpass", "2_bandpass"]:
+        if key in steps:
+            x = steps[key][channel].to_numpy()
+            f, Pxx = signal.welch(x, fs=fs, nperseg=min(len(x), int(8 * fs)))
+            fig.add_trace(
+                go.Scattergl(x=f, y=Pxx, mode="lines", name=key, legend=psd_legend),
+                row=psd_row,
+                col=1,
+            )
+
+    fig.update_yaxes(type="log", title_text="PSD", row=psd_row, col=1)
+    fig.update_xaxes(title_text="Frequency (Hz)", range=[0, 20], row=psd_row, col=1)
+    y_top = fig.layout[psd_yaxis].domain[1]; fig.update_layout({psd_legend: dict(y=y_top, yanchor="top", title="PSD")})
+
+    fig.update_layout(height=320 * total_rows, showlegend=True, hovermode="x unified", template="plotly_white", title_text=f"PPG Preprocessing Steps ({channel}) — Session {session_number}")
+    fig.update_xaxes(title_text="Time (s)", row=len(step_names), col=1)
+
+    save_plot_html(session_number=session_number, fig=fig, filename=f"plot_steps_{channel}_{session_number}.html", folder="steps_session_visualization", type="visualization")
 
 def visualize_all_sessions():
     # loop through all session folders in chronological order

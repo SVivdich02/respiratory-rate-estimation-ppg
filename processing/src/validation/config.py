@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from src.constants import MAX_NAME
+from constants import MAX_NAME
 
 
 @dataclass(frozen=True)

@@ -1,7 +1,8 @@
-from constants import MPU_NAME, MAX_NAME
-from src.preprocessing.max.preprocessing_max import preprocess_max_session
-from src.preprocessing.mpu.preprocessing_mpu import preprocess_mpu_session
-from utils.session_io import list_sessions, load_session, save_session_parquet, save_plot_windows
+from constants import MPU_NAME, MAX_NAME, MAX_CHANNELS, MPU_CHANNELS
+from preprocessing.max.preprocessing_max import preprocess_max_session
+from preprocessing.mpu.preprocessing_mpu import preprocess_mpu_session
+from visualization.data_visualization import visualize_steps
+from utils.session_io import list_sessions, load_session, save_plot_html, save_session_parquet
 
 
 def preprocess_all_sessions():
@@ -9,10 +10,16 @@ def preprocess_all_sessions():
     for session_number in list_sessions():
         df_max, df_mpu = load_session(session_number)
 
-        df_max_processed = preprocess_max_session(df_max)
+        df_max_processed, steps, fs = preprocess_max_session(df_max)
         save_session_parquet(df_max_processed, session_number, channel=MAX_NAME)
+        if steps:
+            for ch in MAX_CHANNELS:
+                visualize_steps(session_number, steps, channel=ch, fs=fs)
 
         # todo Sofia: save windows
-        df_mpu_processed, windows, fig = preprocess_mpu_session(df_mpu, session_number)
+        df_mpu_processed, windows, fig, steps, fs = preprocess_mpu_session(df_mpu, session_number)
         save_session_parquet(df_mpu_processed, session_number, channel=MPU_NAME)
-        save_plot_windows(session_number, channel=MPU_NAME, fig=fig)
+        save_plot_html(session_number=session_number, fig=fig, filename=f"plot_windows_{MPU_NAME}_{session_number}.html", folder="windows_visualization", type="visualization")
+        if steps:
+            for ch in MPU_CHANNELS:
+                visualize_steps(session_number, steps, channel=ch, fs=fs)

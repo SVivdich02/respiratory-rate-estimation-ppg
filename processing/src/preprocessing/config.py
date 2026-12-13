@@ -32,6 +32,7 @@ class EstimateQualityConfig:
 class MaxPreprocessingConfig:
     time_column: str = "t_s"
     target_fs: float = 100.0
+    plot_steps: bool = True
     bandpass_filter: BandpassFilterConfig = field(
         default_factory=lambda: BandpassFilterConfig(lowcut=0.1, highcut=12.0)
     )
@@ -43,6 +44,7 @@ class MaxPreprocessingConfig:
 class MpuPreprocessingConfig:
     time_column: str = "t_s"
     target_fs: float = 100.0
+    plot_steps: bool = True
     bandpass_filter: BandpassFilterConfig = field(
         default_factory=lambda : BandpassFilterConfig(lowcut=0.1, highcut=0.5)
     )

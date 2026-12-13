@@ -54,8 +54,20 @@ def save_session_validation_report(session_number: str, report: dict[str, Any]) 
         json.dump(report, f, indent=2)
     print(f"Saved: {output_path}")
 
+def save_plot_html(session_number: str, filename: str, fig, type:str, folder: str | None = None) -> Path:
+    if type == "visualization":
+        output_dir = get_session_dir(session_number) / "visualization"
+    else:
+        output_dir = get_session_dir(session_number) / "experiments"
 
-def save_plot_windows(session_number: str, channel: str, fig: Figure) -> None:
-    output_path = get_session_dir(session_number) / f"plot_{channel}_windows_{session_number}.html"
+    if folder:
+        output_dir = output_dir / folder
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    if not filename.endswith(".html"):
+        filename += ".html"
+
+    output_path = output_dir / filename
     fig.write_html(output_path)
     print(f"Saved: {output_path}")

@@ -2,7 +2,7 @@ from scipy import signal
 import numpy as np
 import pandas as pd
 
-from src.preprocessing.config import TrimEdgesFilterConfig, BandpassFilterConfig
+from preprocessing.config import TrimEdgesFilterConfig, BandpassFilterConfig
 
 
 def resample_to_uniform(
