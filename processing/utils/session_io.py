@@ -42,3 +42,26 @@ def save_session_parquet(df, session_number: str, channel: str) -> None:
     session_dir = get_session_dir(session_number)
 
     df.to_parquet(session_dir / f"{channel}_{session_number}_pr.parquet", engine='pyarrow')
+
+    from pathlib import Path
+
+
+from pathlib import Path
+
+from pathlib import Path
+
+
+def save_plot_html(fig, base_path, filename: str, folder: str | None = None) -> Path:
+    output_dir = Path(base_path) / "visualization"
+    if folder:
+        output_dir = output_dir / folder
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    if not filename.endswith(".html"):
+        filename += ".html"
+
+    output_path = output_dir / filename
+    fig.write_html(output_path)
+    print(f"Saved: {output_path}")
+    return output_path

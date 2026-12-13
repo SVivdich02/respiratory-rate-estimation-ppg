@@ -1,7 +1,9 @@
 from preprocessing.preprocessing_ppg import preprocess_all_ppg_sessions
 from visualization.data_visualization import visualize_all_sessions
 from validation.validation import validate_all_sessions
+from feature_extraction.feature_extraction import extract_all_biomarkers
 
 preprocess_all_ppg_sessions()
 validate_all_sessions()
+extract_all_biomarkers()
 visualize_all_sessions()

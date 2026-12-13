@@ -2,9 +2,19 @@ from scipy import signal
 import numpy as np
 import pandas as pd
 
-def resample_to_uniform(df, channels, target_fs=100.0, time_col="t_s") -> pd.DataFrame:
-    t_uniform = np.arange(df[time_col].iloc[0], df[time_col].iloc[-1], 1.0/ target_fs)
+def get_common_time_range(df1, df2, time_col="t_s"):
+    t_start = max(df1[time_col].iloc[0], df2[time_col].iloc[0])
+    t_end = min(df1[time_col].iloc[-1], df2[time_col].iloc[-1])
+    return t_start, t_end
 
+
+def resample_to_uniform(df, channels, target_fs=100.0, time_col="t_s", t_start=None, t_end=None) -> pd.DataFrame:
+    if t_start is None:
+        t_start = df[time_col].iloc[0]
+    if t_end is None:
+        t_end = df[time_col].iloc[-1]
+
+    t_uniform = np.arange(t_start, t_end, 1.0 / target_fs)
     df_uniform = pd.DataFrame({time_col: t_uniform})
 
     for channel in channels:
@@ -12,7 +22,6 @@ def resample_to_uniform(df, channels, target_fs=100.0, time_col="t_s") -> pd.Dat
 
     return df_uniform
 
-#TODO: test different order values
 def bandpass_filter(df, channels, lowcut=0.1, highcut=10.0, fs=100.0, order=4):
     df_filtered = df.copy()
 
@@ -23,7 +32,6 @@ def bandpass_filter(df, channels, lowcut=0.1, highcut=10.0, fs=100.0, order=4):
 
     return df_filtered
 
-#TODO:think about resampling
 def trim_edges(df, trim_sec=2.0, fs=100.0):
     n_trim = int(trim_sec * fs)
 
