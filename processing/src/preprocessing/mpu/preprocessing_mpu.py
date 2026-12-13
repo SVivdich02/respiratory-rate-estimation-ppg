@@ -39,6 +39,8 @@ def _estimate_quality(
 def preprocess_mpu_session(
         df_mpu: pd.DataFrame,
         session_number: str,
+        t_start: str,
+        t_end: str
 ) -> tuple[pd.DataFrame, list[WindowResult], Figure]:
     # params
     time_column = _get_config().time_column
@@ -54,7 +56,7 @@ def preprocess_mpu_session(
     if plot_steps:
         steps["0_raw"] = df_mpu.copy()
 
-    df_mpu = resample_to_uniform(df_mpu, MPU_CHANNELS, target_fs, time_column)
+    df_mpu = resample_to_uniform(df_mpu, MPU_CHANNELS, target_fs, time_column, t_start=t_start, t_end=t_end)
     if plot_steps:
         steps["1_resampled"] = df_mpu.copy()
 

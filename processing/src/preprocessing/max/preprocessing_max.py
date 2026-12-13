@@ -50,6 +50,8 @@ def estimate_quality(
 
 def preprocess_max_session(
         df_max: pd.DataFrame,
+        t_start: float,
+        t_end: float
 ):
     # params
     time_column = _get_config().time_column
@@ -63,7 +65,7 @@ def preprocess_max_session(
     if plot_steps:
         steps["0_raw"] = df_max.copy()
     
-    df_max = resample_to_uniform(df_max, MAX_CHANNELS, target_fs, time_column)
+    df_max = resample_to_uniform(df_max, MAX_CHANNELS, target_fs, time_column, t_start=t_start, t_end=t_end)
     if plot_steps:
         steps["1_resampled"] = df_max.copy()
 

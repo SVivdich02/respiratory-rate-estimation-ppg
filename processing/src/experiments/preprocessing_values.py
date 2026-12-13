@@ -3,7 +3,7 @@ from functools import lru_cache
 import pandas as pd
 
 from constants import MAX_CHANNELS, MPU_CHANNELS
-from preprocessing.common import resample_to_uniform
+from preprocessing.common import get_common_time_range, resample_to_uniform
 from experiments.config import BandpassFilterConfig
 from preprocessing.max.preprocessing_max import _get_config, invert_signal
 from utils.session_io import list_sessions, load_session
@@ -21,13 +21,15 @@ def _get_config() -> MpuPreprocessingConfig:
 def experiment_max_preprocess_values_session(
         df_max: pd.DataFrame,
         session_number: str,
+        t_start: str,
+        t_end: str
 ):
     # params
     time_column = _get_config().time_column
     target_fs = _get_config().target_fs
     bandpass_config: BandpassFilterConfig = _get_config().bandpass_filter
 
-    df_max = resample_to_uniform(df_max, MAX_CHANNELS, target_fs, time_column)
+    df_max = resample_to_uniform(df_max, MAX_CHANNELS, target_fs, time_column, t_start=t_start, t_end=t_end)
     df_max = invert_signal(df_max, MAX_CHANNELS)
 
     df_original = df_max.copy()
@@ -61,13 +63,15 @@ def experiment_max_preprocess_values_session(
 def experiment_mpu_preprocess_values_session(
         df_mpu: pd.DataFrame,
         session_number: str,
+        t_start: str,
+        t_end: str
 ):
     # params
     time_column = _get_config().time_column
     target_fs = _get_config().target_fs
     bandpass_config: BandpassFilterConfig = _get_config().bandpass_filter
 
-    df_mpu = resample_to_uniform(df_mpu, MPU_CHANNELS, target_fs, time_column)
+    df_mpu = resample_to_uniform(df_mpu, MPU_CHANNELS, target_fs, time_column, t_start=t_start, t_end=t_end)
 
     df_original = df_mpu.copy()
 
@@ -101,5 +105,8 @@ def experiment_preprocess_values_all_sessions():
     for session_number in list_sessions():
         df_max, df_mpu = load_session(session_number)
 
-        experiment_max_preprocess_values_session(df_max, session_number)
-        experiment_mpu_preprocess_values_session(df_mpu, session_number)
+        time_column = _get_config().time_column
+        t_start, t_end = get_common_time_range(df_max, df_mpu, time_col=time_column)
+
+        experiment_max_preprocess_values_session(df_max, session_number, t_start=t_start, t_end=t_end)
+        experiment_mpu_preprocess_values_session(df_mpu, session_number, t_start=t_start, t_end=t_end)
