@@ -1,46 +1,18 @@
-from scipy import signal
-import numpy as np
-import pandas as pd
+from constants import MPU_NAME, MAX_NAME
+from src.preprocessing.max.preprocessing_max import preprocess_max_session
+from src.preprocessing.mpu.preprocessing_mpu import preprocess_mpu_session
+from utils.session_io import list_sessions, load_session, save_session_parquet, save_plot_windows
 
 
-def resample_to_uniform(df, channels, target_fs=100.0, time_col="t_s") -> pd.DataFrame:
-    t_uniform = np.arange(df[time_col].iloc[0], df[time_col].iloc[-1], 1.0/ target_fs)
+def preprocess_all_sessions():
+    # loop through all session folders in chronological order
+    for session_number in list_sessions():
+        df_max, df_mpu = load_session(session_number)
 
-    df_uniform = pd.DataFrame({time_col: t_uniform})
+        df_max_processed = preprocess_max_session(df_max)
+        save_session_parquet(df_max_processed, session_number, channel=MAX_NAME)
 
-    for channel in channels:
-        df_uniform[channel] = np.interp(t_uniform, df[time_col], df[channel])
-
-    return df_uniform
-
-
-#TODO: test different order values
-def bandpass_filter(df, channels, lowcut=0.1, highcut=10.0, fs=100.0, order=4):
-    df_filtered = df.copy()
-
-    sos = signal.butter(order, [lowcut, highcut], fs=fs, output="sos", btype="bandpass")
-
-    for channel in channels:
-        df_filtered[channel] = signal.sosfiltfilt(sos, df[channel])
-
-    return df_filtered
-
-
-#TODO:think about resampling
-def trim_edges(df, trim_sec=2.0, fs=100.0):
-    n_trim = int(trim_sec * fs)
-
-    return df.iloc[n_trim:-n_trim].reset_index(drop=True)
-
-
-def normalize(df, channels):
-    df_norm = df.copy()
-
-    for channel in channels:
-        mean = df[channel].mean()
-        std = df[channel].std()
-
-        if std > 0:
-            df_norm[channel] = (df[channel] - mean) / std
-
-    return df_norm
+        # todo Sofia: save windows
+        df_mpu_processed, windows, fig = preprocess_mpu_session(df_mpu, session_number)
+        save_session_parquet(df_mpu_processed, session_number, channel=MPU_NAME)
+        save_plot_windows(session_number, channel=MPU_NAME, fig=fig)

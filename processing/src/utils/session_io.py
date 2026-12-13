@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-
+from plotly.graph_objs import Figure
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = ROOT_DIR / "recorded_data"
@@ -52,4 +52,10 @@ def save_session_validation_report(session_number: str, report: dict[str, Any]) 
     output_path = get_session_dir(session_number) / f"validation_{session_number}.json"
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
+    print(f"Saved: {output_path}")
+
+
+def save_plot_windows(session_number: str, channel: str, fig: Figure) -> None:
+    output_path = get_session_dir(session_number) / f"plot_{channel}_windows_{session_number}.html"
+    fig.write_html(output_path)
     print(f"Saved: {output_path}")

@@ -4,8 +4,9 @@ import neurokit2 as nk
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.graph_objs import Figure
 
-from utils.session_io import get_session_dir
+from preprocessing.config import WindowExtractionConfig
 
 
 @dataclass
@@ -37,16 +38,20 @@ class WindowResult:
 
 def extract_windows(
         df: pd.DataFrame,
-        channel: str,
         time_column: str,
-        window_length: int,
-        window_overlap: float,
         sampling_rate: int,
-        use_nk_clean: bool = False,
+        window_extraction_config: WindowExtractionConfig,
 ) -> list[WindowResult]:
     """Cuts the signal from df[channel] into window_length long windows with window_overlap overlap.
     Evaluates window quality (nk.rsp_quality) and calculates peaks and troughs (nk.rsp_findpeaks) for each window.
     """
+
+    # params
+    channel: str = window_extraction_config.channel
+    window_length: int = window_extraction_config.window_length
+    window_overlap: float = window_extraction_config.window_overlap
+    min_samples: int = window_extraction_config.min_samples
+    use_nk_clean: bool = window_extraction_config.use_nk_clean
 
     if not (0.0 <= window_overlap < 1.0):
         raise ValueError(f"window_overlap must be between 0 and 1, but got {window_overlap}")
@@ -62,7 +67,6 @@ def extract_windows(
     t_min = float(t_full[0])
     t_max = float(t_full[-1])
     step = float(window_length) * (1.0 - float(window_overlap))
-    min_samples = max(10, int(sampling_rate * 2))
 
     results: list[WindowResult] = []
     window_idx = 0
@@ -135,12 +139,14 @@ def extract_windows(
 def plot_all_windows(
         df: pd.DataFrame,
         session_number: str,
-        channel: str,
         time_column: str,
         windows: list[WindowResult],
-        output_html: str,
-        bad_quality_threshold: float = 0.5,
-) -> None:
+        window_extraction_config: WindowExtractionConfig,
+) -> Figure:
+    # params
+    channel: str = window_extraction_config.channel
+    bad_quality_threshold: float = window_extraction_config.bad_quality_threshold
+
     fig = go.Figure()
 
     t_full = df[time_column].to_numpy(dtype=float)
@@ -292,9 +298,7 @@ def plot_all_windows(
         margin=dict(t=110),
     )
 
-    output_path = get_session_dir(session_number) / output_html
-    fig.write_html(output_path)
-    print(f"Saved: {output_path}")
+    return fig
 
 
 # todo Sofia: add 'std_threshold' and check for 'win.std_quality'
