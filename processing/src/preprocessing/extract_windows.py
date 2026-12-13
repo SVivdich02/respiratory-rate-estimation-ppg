@@ -5,6 +5,8 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
+from utils.session_io import get_session_dir
+
 
 @dataclass
 class WindowResult:
@@ -151,7 +153,7 @@ def plot_all_windows(
             y=signal_full,
             mode="lines",
             name=f"Original ({channel})",
-            line=dict(color="lightgrey", width=1.5),
+            line=dict(color="purple", width=1.5),
         )
     )
 
@@ -290,8 +292,9 @@ def plot_all_windows(
         margin=dict(t=110),
     )
 
-    # todo Sofia: change path (we should save the file in the session_number directory)
-    fig.write_html(output_html)
+    output_path = get_session_dir(session_number) / output_html
+    fig.write_html(output_path)
+    print(f"Saved: {output_path}")
 
 
 # todo Sofia: add 'std_threshold' and check for 'win.std_quality'

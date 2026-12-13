@@ -1,9 +1,13 @@
 import json
 from pathlib import Path
+from typing import Any
+
 import pandas as pd
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
+
+ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = ROOT_DIR / "recorded_data"
+
 
 def get_session_dir(session_number: str) -> Path:
     session_dir = DATA_DIR / f"session_{session_number}"
@@ -32,13 +36,20 @@ def load_session(session_number: str) -> tuple[pd.DataFrame, pd.DataFrame]:
 
     return df_max, df_mpu
 
+
 def load_session_parquet(session_number: str, channel: str) -> pd.DataFrame:
     session_dir = get_session_dir(session_number)
     df = pd.read_parquet(session_dir / f"{channel}_{session_number}_pr.parquet", engine='pyarrow')
-
     return df
+
 
 def save_session_parquet(df, session_number: str, channel: str) -> None:
     session_dir = get_session_dir(session_number)
-
     df.to_parquet(session_dir / f"{channel}_{session_number}_pr.parquet", engine='pyarrow')
+
+
+def save_session_validation_report(session_number: str, report: dict[str, Any]) -> None:
+    output_path = get_session_dir(session_number) / f"validation_{session_number}.json"
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=2)
+    print(f"Saved: {output_path}")

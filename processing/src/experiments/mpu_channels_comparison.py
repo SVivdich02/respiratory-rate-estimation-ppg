@@ -2,18 +2,13 @@ import neurokit2 as nk
 import numpy as np
 import pandas as pd
 
-from preprocessing import resample_to_uniform, bandpass_filter, trim_edges, normalize
-from extract_windows import extract_windows, plot_all_windows
+from constants import MPU_CHANNELS
+from preprocessing.preprocessing import resample_to_uniform, bandpass_filter, trim_edges, normalize
+from preprocessing.extract_windows import extract_windows, plot_all_windows
 from utils.session_io import load_session
 
 
-MPU_CHANNELS = ["a_x", "a_y", "a_z", "g_x", "g_y", "g_z"]
-
-
 def estimate_quality(df, channels: list[str], fs=100.0):
-    if channels is None:
-        channels = MPU_CHANNELS
-
     for channel in channels:
         channel_clean = df[channel].to_numpy()
 
@@ -26,10 +21,12 @@ def estimate_quality(df, channels: list[str], fs=100.0):
     return df
 
 
-def main():
-    session_number = "20261211_124830_837546"
+def compare_channels_mpu(session_number):
     window_length = 60
     _, df_mpu = load_session(session_number)
+
+    # todo Sofia
+    # df_mpu["a"] = np.sqrt(df_mpu["a_x"]**2+df_mpu["a_y"]**2+df_mpu["a_z"]**2)
 
     df_mpu = resample_to_uniform(df_mpu, MPU_CHANNELS)
     df_mpu = bandpass_filter(df_mpu, MPU_CHANNELS, lowcut=0.1, highcut=0.5)
@@ -76,7 +73,7 @@ def main():
             channel=channel,
             time_column="t_s",
             windows=windows,
-            output_html=f"session_{session_number}_{channel}_windows.html",
+            output_html=f"experiment/session_{session_number}_{channel}_windows.html",
             bad_quality_threshold=0.95
         )
 
@@ -84,6 +81,3 @@ def main():
     if not summary.empty:
         summary = summary.sort_values(by=["quality_mean", "n_peaks"], ascending=[False, False]).reset_index(drop=True)
     print(summary.to_string(index=False))
-
-if __name__ == "__main__":
-    main()

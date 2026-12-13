@@ -2,6 +2,7 @@ from scipy import signal
 import numpy as np
 import pandas as pd
 
+
 def resample_to_uniform(df, channels, target_fs=100.0, time_col="t_s") -> pd.DataFrame:
     t_uniform = np.arange(df[time_col].iloc[0], df[time_col].iloc[-1], 1.0/ target_fs)
 
@@ -11,6 +12,7 @@ def resample_to_uniform(df, channels, target_fs=100.0, time_col="t_s") -> pd.Dat
         df_uniform[channel] = np.interp(t_uniform, df[time_col], df[channel])
 
     return df_uniform
+
 
 #TODO: test different order values
 def bandpass_filter(df, channels, lowcut=0.1, highcut=10.0, fs=100.0, order=4):
@@ -22,6 +24,7 @@ def bandpass_filter(df, channels, lowcut=0.1, highcut=10.0, fs=100.0, order=4):
         df_filtered[channel] = signal.sosfiltfilt(sos, df[channel])
 
     return df_filtered
+
 
 #TODO:think about resampling
 def trim_edges(df, trim_sec=2.0, fs=100.0):
