@@ -12,9 +12,15 @@ def visualize_biomarkers(session_number):
     df_max_original = load_session_parquet(session_number, channel="max")
 
     SELECTED_BIOMARKERS = [
-        "Tpi", "Tdia", "Tsw50", "Tpw50/Tpi", "Tdw50",
-        "Asp", "Aoff", "AUCpi", "AUCsys", "Tdw50/Tsw50", "Asp/Aoff",
-    ]
+    "Tsp",      # t1
+    "Tpi",      # tpi
+    "Tsp/Asp",  # t1/x
+    "Tu",       # tv1
+    "Tv",       # tv2
+    "Tb",       # ta2
+    "Av/Au",    # v2/v1
+    "Ab/Aa",    # a2/a1
+]
 
     n_rows = len(SELECTED_BIOMARKERS)
 

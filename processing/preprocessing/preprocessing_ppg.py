@@ -57,11 +57,11 @@ def preprocess_ppg_session(
             visualize_filter_orders(df_max_2, df_max, session_number, orders=orders, lowcut=0.1, highcut=10.0, channel=ch)
             visualize_filter_cutoffs(df_max, session_number, lowcuts=lowcuts, highcuts=highcuts, channel=ch)
 
-    df_max = bandpass_filter(df_max, ["ir", "red"], lowcut=0.1, highcut=10.0, fs=6.0)
+    df_max = bandpass_filter(df_max, ["ir", "red"], lowcut=0.1, highcut=10.0)
     if plot_steps:
         steps["3_bandpass"] = df_max.copy()
 
-    df_max = trim_edges(df_max, fs=6.0)
+    df_max = trim_edges(df_max)
     if plot_steps:
         steps["4_trimmed"] = df_max.copy()
 
@@ -69,7 +69,7 @@ def preprocess_ppg_session(
     if plot_steps:
         steps["5_normalized"] = df_max.copy()
 
-    df_max = estimate_quality(df_max, ["ir", "red"], fs=6.0)
+    df_max = estimate_quality(df_max, ["ir", "red"])
 
     if plot_steps:
         visualize_ppg_steps(session_number, steps, channel="ir")
