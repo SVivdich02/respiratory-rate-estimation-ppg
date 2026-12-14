@@ -21,9 +21,8 @@ def preprocess_all_sessions():
                 visualize_steps(session_number, steps, channel=ch, fs=fs)
 
         # todo Sofia: save windows
-        df_mpu_processed, windows, fig, steps, fs = preprocess_mpu_session(df_mpu, session_number, t_start=t_start, t_end=t_end)
+        df_mpu_processed, steps, fs = preprocess_mpu_session(df_mpu, session_number, t_start=t_start, t_end=t_end)
         save_session_parquet(df_mpu_processed, session_number, channel=MPU_NAME)
-        save_plot_html(session_number=session_number, fig=fig, filename=f"plot_windows_{MPU_NAME}_{session_number}.html", folder="windows_visualization", type="visualization")
         if steps:
             for ch in MPU_CHANNELS:
                 visualize_steps(session_number, steps, channel=ch, fs=fs)

@@ -8,7 +8,6 @@ from constants import MPU_CHANNELS
 from preprocessing.config import MpuPreprocessingConfig, WindowExtractionConfig, EstimateQualityConfig, \
     TrimEdgesFilterConfig, BandpassFilterConfig
 from preprocessing.common import resample_to_uniform, bandpass_filter, trim_edges, normalize
-from preprocessing.extract_windows import extract_windows, plot_all_windows, WindowResult
 
 
 @lru_cache(maxsize=1)
@@ -41,7 +40,7 @@ def preprocess_mpu_session(
         session_number: str,
         t_start: str,
         t_end: str
-) -> tuple[pd.DataFrame, list[WindowResult], Figure]:
+):
     # params
     time_column = _get_config().time_column
     target_fs = _get_config().target_fs
@@ -49,7 +48,6 @@ def preprocess_mpu_session(
     bandpass_config: BandpassFilterConfig = _get_config().bandpass_filter
     trim_edges_config: TrimEdgesFilterConfig = _get_config().trim_edges_filter
     estimate_quality_config: EstimateQualityConfig = _get_config().estimate_quality
-    window_extraction_config: WindowExtractionConfig = _get_config().window_extraction
 
     # todo Sofia: df_mpu["a"] = np.sqrt(df_mpu["a_x"]**2+df_mpu["a_y"]**2+df_mpu["a_z"]**2)
     steps = {}
@@ -74,19 +72,5 @@ def preprocess_mpu_session(
 
     df_mpu = _estimate_quality(df_mpu, MPU_CHANNELS, target_fs, estimate_quality_config)
 
-    windows = extract_windows(
-        df=df_mpu,
-        time_column=time_column,
-        sampling_rate=target_fs,
-        window_extraction_config=window_extraction_config,
-    )
 
-    fig = plot_all_windows(
-        df=df_mpu,
-        session_number=session_number,
-        time_column=time_column,
-        windows=windows,
-        window_extraction_config=window_extraction_config,
-    )
-
-    return df_mpu, windows, fig, steps, target_fs
+    return df_mpu, steps, target_fs
