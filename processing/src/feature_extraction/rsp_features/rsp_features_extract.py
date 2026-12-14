@@ -4,15 +4,12 @@ import numpy as np
 
 from feature_extraction.models import MpuWindowResult
 
-logger = logging.getLogger(__name__)
-
 
 def extract_rsp_features_for_window(
     timestamps: np.ndarray,
     signal: np.ndarray,
     channel: str,
     fs: float,
-    use_nk_clean: bool = False,
     min_samples: int = 10,
 ) -> MpuWindowResult:
     fs_int = int(round(fs))
@@ -29,17 +26,7 @@ def extract_rsp_features_for_window(
             troughs=np.asarray([], dtype=int),
         )
 
-    if use_nk_clean:
-        try:
-            target_signal = np.asanyarray(
-                nk.rsp_clean(signal, sampling_rate=fs_int),
-                dtype=float,
-            )
-        except Exception as exc:
-            logger.warning("nk.rsp_clean failed: %s", exc)
-            target_signal = signal.copy()
-    else:
-        target_signal = signal.copy()
+    target_signal = signal.copy()
 
     try:
         q_raw = nk.rsp_quality(target_signal, sampling_rate=fs_int)
@@ -47,7 +34,7 @@ def extract_rsp_features_for_window(
         if len(quality) == 0:
             quality = np.zeros(len(target_signal), dtype=float)
     except Exception as exc:
-        logger.warning("nk.rsp_quality failed: %s", exc)
+        print("nk.rsp_quality failed: %s", exc)
         quality = np.zeros(len(target_signal), dtype=float)
 
     try:
@@ -55,7 +42,7 @@ def extract_rsp_features_for_window(
         peaks = np.asarray(info.get("RSP_Peaks", []), dtype=int)
         troughs = np.asarray(info.get("RSP_Troughs", []), dtype=int)
     except Exception as exc:
-        logger.warning("nk.rsp_findpeaks failed: %s", exc)
+        print("nk.rsp_findpeaks failed: %s", exc)
         peaks = np.asarray([], dtype=int)
         troughs = np.asarray([], dtype=int)
 
