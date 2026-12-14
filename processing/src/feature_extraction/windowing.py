@@ -14,7 +14,6 @@ def get_windows(
     window_overlap: float,
     max_time_column: str | None = None,
 ) -> list[RawWindow]:
-    """Нарезает сигналы df_mpu и df_max на выровненные по времени окна."""
     if not (0.0 <= window_overlap < 1.0):
         raise ValueError(f"window_overlap must be in [0, 1), got {window_overlap}")
     if window_length <= 0:
