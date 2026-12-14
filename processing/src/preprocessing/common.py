@@ -2,16 +2,26 @@ from scipy import signal
 import numpy as np
 import pandas as pd
 
-from src.preprocessing.config import TrimEdgesFilterConfig, BandpassFilterConfig
+from preprocessing.config import TrimEdgesFilterConfig, BandpassFilterConfig
 
+def get_common_time_range(
+        df1: pd.DataFrame, 
+        df2: pd.DataFrame,
+        time_col:str
+) -> tuple[float, float]:
+    t_start = max(df1[time_col].iloc[0], df2[time_col].iloc[0])
+    t_end = min(df1[time_col].iloc[-1], df2[time_col].iloc[-1])
+    return t_start, t_end
 
 def resample_to_uniform(
         df: pd.DataFrame,
         channels: list[str],
         target_fs: float,
         time_col: str,
+        t_start: float, 
+        t_end: float
 ) -> pd.DataFrame:
-    t_uniform = np.arange(df[time_col].iloc[0], df[time_col].iloc[-1], 1.0 / target_fs)
+    t_uniform = np.arange(t_start, t_end, 1.0 / target_fs)
 
     df_uniform = pd.DataFrame({time_col: t_uniform})
 
