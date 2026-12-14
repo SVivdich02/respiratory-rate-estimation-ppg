@@ -34,16 +34,17 @@ def estimate_quality(
         estimate_quality_config: EstimateQualityConfig,
 ):
     # params
-    method: str = estimate_quality_config.method
+    methods: str = estimate_quality_config.methods
 
     for channel in channels:
-        channel_clean = df[channel].to_numpy()
+        for method in methods:
+            channel_clean = df[channel].to_numpy()
 
-        df[f"{channel}_quality"] = nk.ppg_quality(
-            channel_clean,
-            sampling_rate=fs,
-            method=method
-        )
+            df[f"{channel}_quality_{method}"] = nk.ppg_quality(
+                channel_clean,
+                sampling_rate=int(fs),
+                method=method
+            )
 
     return df
 

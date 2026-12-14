@@ -25,7 +25,7 @@ class TrimEdgesFilterConfig:
 
 @dataclass(frozen=True)
 class EstimateQualityConfig:
-    method: str = "templatematch"
+    methods: list[str]
 
 
 @dataclass(frozen=True)
@@ -37,7 +37,9 @@ class MaxPreprocessingConfig:
         default_factory=lambda: BandpassFilterConfig(lowcut=0.1, highcut=12.0)
     )
     trim_edges_filter: TrimEdgesFilterConfig = field(default_factory=TrimEdgesFilterConfig)
-    estimate_quality: EstimateQualityConfig = field(default_factory=EstimateQualityConfig)
+    estimate_quality: EstimateQualityConfig = field(
+        default_factory=lambda: EstimateQualityConfig(methods=["templatematch", "ho2025"])
+    )
 
 
 @dataclass(frozen=True)
@@ -49,7 +51,9 @@ class MpuPreprocessingConfig:
         default_factory=lambda : BandpassFilterConfig(lowcut=0.1, highcut=0.5)
     )
     trim_edges_filter: TrimEdgesFilterConfig = field(default_factory=TrimEdgesFilterConfig)
-    estimate_quality: EstimateQualityConfig = field(default_factory=EstimateQualityConfig)
+    estimate_quality: EstimateQualityConfig = field(
+            default_factory=lambda: EstimateQualityConfig(methods=["templatematch"])
+    )
     window_extraction: WindowExtractionConfig = field(
         default_factory=lambda : WindowExtractionConfig(channel="a_z")
     )

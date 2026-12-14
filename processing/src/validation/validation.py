@@ -4,6 +4,7 @@ from functools import lru_cache
 import pandas as pd
 
 from constants import MAX_CHANNELS, MAX_NAME, MPU_CHANNELS, MPU_NAME
+from preprocessing.config import MaxPreprocessingConfig, MpuPreprocessingConfig
 from validation.config import ValidationConfig
 from utils.session_io import list_sessions, load_session, get_session_dir, load_session_parquet
 
@@ -11,7 +12,6 @@ from utils.session_io import list_sessions, load_session, get_session_dir, load_
 @lru_cache(maxsize=1)
 def get_config() -> ValidationConfig:
     return ValidationConfig()
-
 
 def validate_all_sessions():
     # loop through all session folders in chronological order
@@ -74,12 +74,17 @@ def _validate_sensor(
     flatline_min_samples = get_config().flatline_min_samples
     min_val, max_val = get_config().min_signal_value(name), get_config().max_signal_value(name)
 
+    if name=="max":
+        methods: list[str] = MaxPreprocessingConfig().estimate_quality.methods
+    else:
+        methods: list[str] = MpuPreprocessingConfig().estimate_quality.methods
+
     # validation checks
     sr = _check_sampling_rate(df, time_column, target_fs, tolerance_percent)
     ta = _check_time_axis(df, dt_us_column, time_column, max_jitter_ms)
     gaps = _check_gaps(df, dt_us_column, time_column, gap_threshold_ms, max_allowed_gaps)
     sensor = _check_sensor_status(df, channels, time_column, flatline_min_samples, min_val, max_val)
-    quality = _validate_quality(df_processed, channels)
+    quality = _validate_quality(df_processed, channels, methods=methods)
 
     checks = [sr["status"], ta["status"], gaps["status"], sensor["status"], quality["status"]]
     overall = "FAIL" if "FAIL" in checks else "PASS"
@@ -287,24 +292,27 @@ def _extract_segments(df, mask, time_col, reason, channel, min_samples=1):
     return segments
 
 
-def _validate_quality(df: pd.DataFrame, channels: list[str]):
+def _validate_quality(df: pd.DataFrame, channels: list[str], methods: list[str]):
     channel_reports = {}
     has_issues = False
 
     for channel in channels:
-        a = 5
-        mean_value = df[f"{channel}_quality"].mean()
-        std_value  = df[f"{channel}_quality"].std()
+        for method in methods:
+            a = 5
+            mean_value = df[f"{channel}_quality_{method}"].mean()
+            std_value  = df[f"{channel}_quality_{method}"].std()
 
-        status = "FAIL" if mean_value < 0.5 else "PASS"
-        if status == "FAIL":
-            has_issues = True
+            status = "FAIL" if mean_value < 0.7 else "PASS"
+            if status == "FAIL":
+                has_issues = True
 
-        channel_reports[channel] = {
-            "status": status,
-            "mean_value": mean_value,
-            "std_value": std_value,
-        }
+            channel_reports[f"{channel}_{method}"] = {
+                "channel": channel,
+                "method": method,
+                "status": status,
+                "mean_value": mean_value,
+                "std_value": std_value,
+            }
 
     return {
             "status": "FAIL" if has_issues else "PASS",
