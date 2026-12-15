@@ -149,10 +149,10 @@ void setup() {
 
   // MAX30102 setup
   // Arguments: LED brightness (0x24 = 7.2 mA),
-  //   averaging (4), LED mode (2 = red + infrared), sample rate (400 per s),
+  //   averaging (2), LED mode (2 = red + infrared), sample rate (200 per s),
   //   pulse width (411 us = 18 bit), ADC range (4096).
-  //   400 samples/s averaged by 4 gives 100 samples/s.
-  sensor.setup(0x24, 4, 2, 400, 411, 4096);
+  //   200 samples/s averaged by 2 gives 100 samples/s.
+  sensor.setup(0x24, 2, 2, 200, 411, 4096);
   sensor.clearFIFO();
   sensor.getINT1();
   sensor.getINT2();

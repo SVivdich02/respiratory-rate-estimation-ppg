@@ -4,16 +4,18 @@ import sys
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
-from pathlib import Path
-from typing import Optional, Union, Dict, List, Tuple
 
 import serial
+
+from utils.session_io import create_session_dir, get_session_init_files_for_recording
 
 BAUD = 921600  # ESP32 Serial.begin(921600)
 
 FIELDS_MAX_EVENT = ["max_t_ms", "red", "ir", "max_dt_us"]
 FIELDS_MPU_EVENT = ["mpu_t_ms", "a_x", "a_y", "a_z", "g_x", "g_y", "g_z", "mpu_dt_us"]
 INT_FIELDS = ["red", "ir", "max_dt_us", "mpu_dt_us"]
+
+FIELD_START_META_T_PC_MS = "t_pc_start_ms"
 
 FLUSH_INTERVAL_SECONDS = 1.0
 
@@ -27,8 +29,8 @@ class Stats:
 
 @dataclass
 class SampleBuffer:
-    event_type: Optional[str] = None
-    values:     Dict[str, Union[int, float]] = field(default_factory=dict)
+    event_type: str | None = None
+    values:     dict[str, int | float] = field(default_factory=dict)
 
     def reset(self) -> None:
         self.event_type = None
@@ -54,14 +56,14 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def prepare_csv(fh, fieldnames: List[str]):
+def prepare_csv(fh, fieldnames: list[str]):
     writer = csv.writer(fh)
     writer.writerow(fieldnames)
     fh.flush()
     return writer
 
 
-def parse_line(raw_line: str) -> Optional[Tuple[str, str]]:
+def parse_line(raw_line: str) -> tuple[str, str] | None:
     # Parse lines like: '>a_x:%.3f\n', '>t_ms:%.3f|np\n', or '>red:%lu\n'
     line = raw_line.strip()
     if not line.startswith(">") or ":" not in line:
@@ -77,7 +79,7 @@ def parse_line(raw_line: str) -> Optional[Tuple[str, str]]:
     return key, value_str
 
 
-def get_event_type_for_key(key: str) -> Optional[Tuple[str, List[str]]]:
+def get_event_type_for_key(key: str) -> tuple[str, list[str]] | None:
     if key in FIELDS_MAX_EVENT:
         return "MAX", FIELDS_MAX_EVENT
     if key in FIELDS_MPU_EVENT:
@@ -90,7 +92,7 @@ def log_error(
         stats: Stats,
         log_level: str,
         message: str,
-        current_values: Optional[Dict[str, Union[int, float]]] = None,
+        current_values: dict[str, int | float] | None = None,
 ) -> None:
     """Increment error counter and write a plain-text timestamped entry to the error log.
 
@@ -104,7 +106,7 @@ def log_error(
         logged event level (e.g. ERROR, WARNING, INFO, DEBUG)
     message : string
         message that explains the logged event in detail
-    current_values : Dict (optional)
+    current_values : dict (optional)
         fields of the current sample that were collected before the occurrence of the logged event
     """
 
@@ -117,18 +119,29 @@ def log_error(
     fh_log.write(line)
 
 
-def convert_value(key: str, value_str: str) -> Union[int, float]:
+def convert_value(key: str, value_str: str) -> int | float:
     if key in INT_FIELDS:
         return int(value_str)
     return float(value_str)
 
 
-def write_record(writer, fields: List[str], values: Dict[str, Union[int, float]]) -> None:
+def write_record(writer, fields: list[str], values: dict[str, int | float]) -> None:
     row = [values[field] for field in fields]
     writer.writerow(row)
 
 
-def process_event_stream(ser, writer_max, writer_mpu, fh_log, flush_targets, stats) -> None:
+def log_start_meta(writer_start_meta) -> None:
+    now_pc_sec = time.time()
+    now_pc_ms = now_pc_sec * 1000.0
+    t_pc_start_ms = round(now_pc_ms, 3)
+
+    fieldname = FIELD_START_META_T_PC_MS
+    values = {fieldname: t_pc_start_ms}
+    write_record(writer_start_meta, [fieldname], values)
+    print(f"{fieldname}: {t_pc_start_ms}")
+
+
+def process_event_stream(ser, writer_max, writer_mpu, fh_log, writer_start_meta, flush_targets, stats) -> None:
     """Processes the event stream from ser. Events come in two types (MAX, MPU) with different attributes.
         We construct the current event and write it to the file corresponding to the event type.
         Only completed samples are written to the file.
@@ -143,7 +156,9 @@ def process_event_stream(ser, writer_max, writer_mpu, fh_log, flush_targets, sta
         CSV writer that will write MPU events
     fh_log : file_handle
         file_handle corresponding to the log file
-    flush_targets : List
+    writer_start_meta : CSV writer
+        CSV writer that will write start meta
+    flush_targets : list
         the list of targets to flush (e.g. [fh_log])
     stats : Stats
         an object that collects statistics on processed events
@@ -151,6 +166,7 @@ def process_event_stream(ser, writer_max, writer_mpu, fh_log, flush_targets, sta
 
     current = SampleBuffer()
     last_flush = time.monotonic()
+    is_first_sample = True
 
     while True:
         raw = ser.readline()
@@ -246,6 +262,10 @@ def process_event_stream(ser, writer_max, writer_mpu, fh_log, flush_targets, sta
                 current.reset()
                 continue
 
+            if is_first_sample:
+                log_start_meta(writer_start_meta)
+                is_first_sample = False
+
             if event_type == "MAX":
                 write_record(writer_max, FIELDS_MAX_EVENT, current.values)
                 stats.max_accepted += 1
@@ -260,7 +280,7 @@ def process_event_stream(ser, writer_max, writer_mpu, fh_log, flush_targets, sta
             last_flush = now
 
 
-def flush_all(file_handles: List) -> None:
+def flush_all(file_handles: list) -> None:
     # Flush buffered data for all open fh in file_handles
     for fh in file_handles:
         if fh is not None and not fh.closed:
@@ -274,26 +294,28 @@ def main():
     port = args.port
     stats = Stats()
 
-    # todo Sofia: rewrite
     now = datetime.now()
-    file_max = Path.cwd() / f"max_{now:%Y%m%d_%H%M%S_%f}.csv"
-    file_mpu = Path.cwd() / f"mpu_{now:%Y%m%d_%H%M%S_%f}.csv"
-    file_log = Path.cwd() / f"log_{now:%Y%m%d_%H%M%S_%f}.log"
+    session_number = f"{now:%Y%m%d_%H%M%S_%f}"
+    create_session_dir(session_number)
+    file_max, file_mpu, file_log, file_start_meta = get_session_init_files_for_recording(session_number)
 
     try:
         with (
             file_max.open("a", newline="", encoding="utf-8") as fh_max,
             file_mpu.open("a", newline="", encoding="utf-8") as fh_mpu,
             file_log.open("a", newline="", encoding="utf-8") as fh_log,
+            file_start_meta.open("a", newline="", encoding="utf-8") as fh_start_meta,
             serial.Serial(port, BAUD, timeout=1.0) as ser
         ):
             writer_max = prepare_csv(fh_max, FIELDS_MAX_EVENT)
             writer_mpu = prepare_csv(fh_mpu, FIELDS_MPU_EVENT)
-            flush_targets = [fh_max, fh_mpu, fh_log]
+            writer_start_meta = prepare_csv(fh_start_meta, [FIELD_START_META_T_PC_MS])
+            flush_targets = [fh_max, fh_mpu, fh_log, fh_start_meta]
 
             try:
-                print(f"Listening on {port} at baud rate {BAUD} started at {datetime.now():%Y%m%d_%H%M%S_%f}")
-                process_event_stream(ser, writer_max, writer_mpu, fh_log, flush_targets, stats)
+                print(f"Listening on {port} at baud rate {BAUD} started at {datetime.now():%Y%m%d_%H%M%S_%f}. "
+                      f"Session number: {session_number}")
+                process_event_stream(ser, writer_max, writer_mpu, fh_log, writer_start_meta, flush_targets, stats)
             finally:
                 print(f"Listening on {port} at baud rate {BAUD} finished at {datetime.now():%Y%m%d_%H%M%S_%f}")
                 flush_all(flush_targets)
@@ -311,7 +333,7 @@ def main():
         f"mpu_accepted = {stats.mpu_accepted}, errors = {stats.errors}"
     )
 
-    print(f"Files: '{file_max.name}', '{file_mpu.name}', '{file_log.name}'")
+    print(f"Files: '{file_max.name}', '{file_mpu.name}', '{file_log.name}', '{file_start_meta.name}'")
 
 
 if __name__ == "__main__":

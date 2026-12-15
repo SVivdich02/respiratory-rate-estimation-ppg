@@ -1,9 +1,9 @@
+import csv
 import json
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from plotly.graph_objs import Figure
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = ROOT_DIR / "recorded_data"
@@ -15,6 +15,20 @@ def get_session_dir(session_number: str) -> Path:
     if not session_dir.exists():
         raise FileNotFoundError(f"Session folder not found: {session_dir}")
     return session_dir
+
+
+def create_session_dir(session_number: str) -> None:
+    session_dir = DATA_DIR / f"session_{session_number}"
+    session_dir.mkdir(parents=True, exist_ok=True)
+
+
+def get_session_init_files_for_recording(session_number: str) -> tuple[Path, Path, Path, Path]:
+    session_dir = get_session_dir(session_number)
+    file_max = session_dir / f"max_{session_number}.csv"
+    file_mpu = session_dir / f"mpu_{session_number}.csv"
+    file_log = session_dir / f"log_{session_number}.log"
+    file_start_meta = session_dir / f"start_meta_{session_number}.csv"
+    return file_max, file_mpu, file_log, file_start_meta
 
 
 def list_sessions() -> list[str]:
@@ -54,7 +68,8 @@ def save_session_validation_report(session_number: str, report: dict[str, Any]) 
         json.dump(report, f, indent=2)
     print(f"Saved: {output_path}")
 
-def save_plot_html(session_number: str, filename: str, fig, type:str, folder: str | None = None) -> Path:
+
+def save_plot_html(session_number: str, filename: str, fig, type:str, folder: str | None = None) -> None:
     if type == "visualization":
         output_dir = get_session_dir(session_number) / "visualization"
     else:
@@ -71,3 +86,22 @@ def save_plot_html(session_number: str, filename: str, fig, type:str, folder: st
     output_path = output_dir / filename
     fig.write_html(output_path)
     print(f"Saved: {output_path}")
+
+
+def save_txt_file(session_number: str, filename: str, content: str):
+    session_dir = get_session_dir(session_number)
+    output_path = session_dir / filename
+    output_path.write_text(content, encoding="utf-8", newline="")
+    print(f"Saved: {output_path}")
+
+
+def save_rows_csv(session_number: str, filename: str, rows: list[dict]):
+    session_dir = get_session_dir(session_number)
+    file_path = session_dir / filename
+
+    fieldnames = list(rows[0].keys())
+
+    with open(file_path, "w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=fieldnames, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
