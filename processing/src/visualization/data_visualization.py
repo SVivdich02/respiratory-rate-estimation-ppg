@@ -54,19 +54,20 @@ def visualize_session(session_number):
 def visualize_processed_session(session_number, channel):
     df = load_session_parquet(session_number, channel)
 
+    #TODO: change this
     if channel == "max":
         plots = {
-            "Red": (df, ["red", "red_quality"]),
-            "IR": (df, ["ir", "ir_quality"]),
+            "Red": (df, ["red", "red_quality_templatematch", "red_quality_ho2025"]),
+            "IR": (df, ["ir", "ir_quality_templatematch", "ir_quality_ho2025"]),
         }
     else:
         plots = {
-            "a_x": (df, ["a_x", "a_x_quality"]),
-            "a_y": (df, ["a_y", "a_y_quality"]),
-            "a_z": (df, ["a_z", "a_z_quality"]),
-            "g_x": (df, ["g_x", "g_x_quality"]),
-            "g_y": (df, ["g_y", "g_y_quality"]),
-            "g_z": (df, ["g_z", "g_z_quality"]),
+            "a_x": (df, ["a_x", "a_x_quality_templatematch"]),
+            "a_y": (df, ["a_y", "a_y_quality_templatematch"]),
+            "a_z": (df, ["a_z", "a_z_quality_templatematch"]),
+            "g_x": (df, ["g_x", "g_x_quality_templatematch"]),
+            "g_y": (df, ["g_y", "g_y_quality_templatematch"]),
+            "g_z": (df, ["g_z", "g_z_quality_templatematch"]),
         }
 
     fig = make_subplots(

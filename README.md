@@ -15,7 +15,16 @@ This script loads raw PPG and IMU sensor data, syncs them by time, and saves an 
 - pyarrow 26.0.1 (for parquet)
 
 ## Usage
-dependancy installation
+create virtual env:
+```bash
+# 1. Create the virtual environment with Python 3.11
+python3.11 -m venv .venv
+
+# 2. Activate it (macOS / Linux)
+source .venv/bin/activate
+```
+
+dependancy installation:
 ```bash
 
 # 1. Install everything except pyPPG
@@ -23,3 +32,4 @@ grep -v "^pyPPG" requirements.txt | pip install -r /dev/stdin
 
 # 2. Install pyPPG without letting it downgrade scipy
 pip install --no-deps pyPPG==1.0.73
+````

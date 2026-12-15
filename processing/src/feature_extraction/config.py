@@ -21,11 +21,34 @@ class EstimateQualityConfig:
 
 
 @dataclass(frozen=True)
-class FeatureConfig:
+class EstimateQualityConfig:
+    methods: list[str]
+    threshold: list[float]
+
+
+@dataclass(frozen=True)
+class MaxFeatureConfig:
     time_column: str = "t_s"
     target_fs: float = 100.0
+    plot_steps: bool = True
+
+    windowing: WindowingConfig = field(default_factory=WindowingConfig)
+    estimate_quality: EstimateQualityConfig = field(default_factory=EstimateQualityConfig)
+    max: SensorConfig = field(default_factory=lambda: SensorConfig(channel="ir"))
+    estimate_quality: EstimateQualityConfig = field(
+        default_factory=lambda: EstimateQualityConfig(methods=["templatematch", "ho2025"], threshold=[0.9, 0.9])
+    )
+
+@dataclass(frozen=True)
+class MpuFeatureConfig:
+    time_column: str = "t_s"
+    target_fs: float = 100.0
+    plot_steps: bool = True
 
     windowing: WindowingConfig = field(default_factory=WindowingConfig)
     estimate_quality: EstimateQualityConfig = field(default_factory=EstimateQualityConfig)
     mpu: SensorConfig = field(default_factory=lambda: SensorConfig(channel="a_z"))
-    max: SensorConfig = field(default_factory=lambda: SensorConfig(channel="ir"))
+    estimate_quality: EstimateQualityConfig = field(
+        default_factory=lambda: EstimateQualityConfig(methods=["templatematch"], threshold=[0.9])
+    )
+    
