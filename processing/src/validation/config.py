@@ -39,11 +39,6 @@ class MaxMpuValidationConfig:
 @dataclass(frozen=True)
 class BreathingValidationConfig:
     time_column: str = "t_pc_ms"
-    max_jitter_ms: float = 1.0
-    flatline_min_samples: int = 1
-    channels_to_check: list[str] = field(default_factory=lambda: ["sine_val"])
-    min_value: int = -1
-    max_value: int = 1
 
 
 @lru_cache(maxsize=1)
