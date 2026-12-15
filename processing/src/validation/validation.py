@@ -1,42 +1,49 @@
 import json
-from functools import lru_cache
 
 import pandas as pd
 
 from constants import MAX_CHANNELS, MAX_NAME, MPU_CHANNELS, MPU_NAME
 from preprocessing.config import MaxPreprocessingConfig, MpuPreprocessingConfig
-from validation.config import ValidationConfig
 from utils.session_io import list_sessions, load_session, get_session_dir, load_session_parquet
+from validation.config import get_validation_config, ValidationConfig
 
-
-@lru_cache(maxsize=1)
-def get_config() -> ValidationConfig:
-    return ValidationConfig()
 
 def validate_all_sessions():
     # loop through all session folders in chronological order
     for session_number in list_sessions():
-        df_max, df_mpu = load_session(session_number)
-        df_max_processed = load_session_parquet(session_number, "max")
-        df_mpu_processed = load_session_parquet(session_number, "mpu")
-        report = validate_session(df_max, df_mpu, df_max_processed, df_mpu_processed, session_number)
-
-        output_path = get_session_dir(session_number) / f"validation_{session_number}.json"
-        with open(output_path, "w", encoding="utf-8") as f:
-            json.dump(report, f, indent=2)
-        print(f"Saved: {output_path}")
+        validate_session(session_number)
 
 
-def validate_session(
+def validate_session(session_number: str):
+    df_max, df_mpu = load_session(session_number)
+    df_max_processed = load_session_parquet(session_number, MAX_NAME)
+    df_mpu_processed = load_session_parquet(session_number, MPU_NAME)
+
+    config = get_validation_config()
+
+    report = _validate_session(df_max, df_mpu, df_max_processed, df_mpu_processed, config, session_number)
+    _write_validation_report(session_number, report)
+
+
+def _write_validation_report(session_number: str, report: dict):
+    output_path = get_session_dir(session_number) / f"validation_{session_number}.json"
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=2)
+    print(f"Saved: {output_path}")
+
+
+def _validate_session(
         df_max: pd.DataFrame,
         df_mpu: pd.DataFrame,
         df_max_processed: pd.DataFrame,
         df_mpu_processed: pd.DataFrame,
+        config: ValidationConfig,
         session_number: str
 ):
     max_report = _validate_sensor(
         df_max,
         df_max_processed,
+        config,
         channels=MAX_CHANNELS,
         name=MAX_NAME
     )
@@ -44,6 +51,7 @@ def validate_session(
     mpu_report = _validate_sensor(
         df_mpu,
         df_mpu_processed,
+        config,
         channels=MPU_CHANNELS,
         name=MPU_NAME
     )
@@ -60,21 +68,24 @@ def validate_session(
 def _validate_sensor(
         df: pd.DataFrame,
         df_processed: pd.DataFrame,
+        config: ValidationConfig,
         channels: list[str],
         name: str,
 ):
     # params
-    time_column = get_config().time_column
-    dt_us_column = get_config().dt_us_column(name)
-    target_fs = get_config().target_fs
-    tolerance_percent = get_config().tolerance_percent
-    max_jitter_ms = get_config().max_jitter_ms
-    gap_threshold_ms = get_config().gap_threshold_ms
-    max_allowed_gaps = get_config().max_allowed_gaps
-    flatline_min_samples = get_config().flatline_min_samples
-    min_val, max_val = get_config().min_signal_value(name), get_config().max_signal_value(name)
+    time_column = config.time_column
+    dt_us_column = config.dt_us_column(name)
+    target_fs = config.target_fs
+    tolerance_percent = config.tolerance_percent
+    max_jitter_ms = config.max_jitter_ms
+    gap_threshold_ms = config.gap_threshold_ms
+    max_allowed_gaps = config.max_allowed_gaps
+    flatline_min_samples = config.flatline_min_samples
+    mean_quality_threshold = config.mean_quality_threshold
+    min_val, max_val = config.min_signal_value(name), config.max_signal_value(name)
 
-    if name=="max":
+    # todo Sofia: create estimate_quality_config
+    if name == MAX_NAME:
         methods: list[str] = MaxPreprocessingConfig().estimate_quality.methods
     else:
         methods: list[str] = MpuPreprocessingConfig().estimate_quality.methods
@@ -84,7 +95,7 @@ def _validate_sensor(
     ta = _check_time_axis(df, dt_us_column, time_column, max_jitter_ms)
     gaps = _check_gaps(df, dt_us_column, time_column, gap_threshold_ms, max_allowed_gaps)
     sensor = _check_sensor_status(df, channels, time_column, flatline_min_samples, min_val, max_val)
-    quality = _validate_quality(df_processed, channels, methods=methods)
+    quality = _validate_quality(df_processed, channels, methods, mean_quality_threshold)
 
     checks = [sr["status"], ta["status"], gaps["status"], sensor["status"], quality["status"]]
     overall = "FAIL" if "FAIL" in checks else "PASS"
@@ -292,17 +303,21 @@ def _extract_segments(df, mask, time_col, reason, channel, min_samples=1):
     return segments
 
 
-def _validate_quality(df: pd.DataFrame, channels: list[str], methods: list[str]):
+def _validate_quality(
+        df: pd.DataFrame,
+        channels: list[str],
+        methods: list[str],
+        mean_quality_threshold: float
+):
     channel_reports = {}
     has_issues = False
 
     for channel in channels:
         for method in methods:
-            a = 5
             mean_value = df[f"{channel}_quality_{method}"].mean()
             std_value  = df[f"{channel}_quality_{method}"].std()
 
-            status = "FAIL" if mean_value < 0.7 else "PASS"
+            status = "FAIL" if mean_value < mean_quality_threshold else "PASS"
             if status == "FAIL":
                 has_issues = True
 

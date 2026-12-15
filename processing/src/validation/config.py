@@ -1,10 +1,11 @@
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from constants import MAX_NAME
 
 
 @dataclass(frozen=True)
-class ValidationMaxConfig:
+class MaxValidationConfig:
     min_signal_value: int = 0
     max_signal_value: int = 262143
 
@@ -18,7 +19,8 @@ class ValidationConfig:
     gap_threshold_ms: float = 15.0
     max_allowed_gaps: int = 0
     flatline_min_samples: int = 50
-    max_config: ValidationMaxConfig = field(default_factory=ValidationMaxConfig)
+    mean_quality_threshold: float = 0.7
+    max_config: MaxValidationConfig = field(default_factory=MaxValidationConfig)
 
     def min_signal_value(self, sensor: str) -> int | None:
         if sensor == MAX_NAME:
@@ -32,3 +34,8 @@ class ValidationConfig:
 
     def dt_us_column(self, sensor: str) -> str:
         return sensor + "_dt_us"
+
+
+@lru_cache(maxsize=1)
+def get_validation_config() -> ValidationConfig:
+    return ValidationConfig()
