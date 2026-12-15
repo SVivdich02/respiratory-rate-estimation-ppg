@@ -46,8 +46,8 @@ TOTAL_DURATION_SEC: float = 180.0
 X_HISTORY_SEC: float = 6.0
 
 
-def _random_hz(bounds: list[float], rng: random.Random) -> float:
-    return rng.uniform(float(bounds[0]), float(bounds[1]))
+def _random_hz(bounds: list[float], rnd: random.Random) -> float:
+    return rnd.uniform(float(bounds[0]), float(bounds[1]))
 
 
 def _append_segment(
