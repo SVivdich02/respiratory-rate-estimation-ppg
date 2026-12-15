@@ -11,7 +11,7 @@ class MaxValidationConfig:
 
 
 @dataclass(frozen=True)
-class ValidationConfig:
+class MaxMpuValidationConfig:
     time_column: str = "t_s"
     target_fs: float = 100.0
     tolerance_percent: float = 0.5
@@ -36,6 +36,21 @@ class ValidationConfig:
         return sensor + "_dt_us"
 
 
+@dataclass(frozen=True)
+class BreathingValidationConfig:
+    time_column: str = "t_pc_ms"
+    max_jitter_ms: float = 1.0
+    flatline_min_samples: int = 1
+    channels_to_check: list[str] = field(default_factory=lambda: ["sine_val"])
+    min_value: int = -1
+    max_value: int = 1
+
+
 @lru_cache(maxsize=1)
-def get_validation_config() -> ValidationConfig:
-    return ValidationConfig()
+def get_max_mpu_validation_config() -> MaxMpuValidationConfig:
+    return MaxMpuValidationConfig()
+
+
+@lru_cache(maxsize=1)
+def get_breathing_validation_config() -> BreathingValidationConfig:
+    return BreathingValidationConfig()

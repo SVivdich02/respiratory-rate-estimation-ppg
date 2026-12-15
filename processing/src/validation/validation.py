@@ -3,7 +3,8 @@ import pandas as pd
 from constants import MAX_CHANNELS, MAX_NAME, MPU_CHANNELS, MPU_NAME
 from preprocessing.config import MaxPreprocessingConfig, MpuPreprocessingConfig
 from utils.session_io import list_sessions, load_session, load_session_parquet, save_session_validation_report
-from validation.config import get_validation_config, ValidationConfig
+from validation.config import get_max_mpu_validation_config, MaxMpuValidationConfig, BreathingValidationConfig, \
+    get_breathing_validation_config
 
 
 def validate_all_sessions():
@@ -13,13 +14,23 @@ def validate_all_sessions():
 
 
 def validate_session(session_number: str):
-    df_max, df_mpu, _ = load_session(session_number)
+    df_max, df_mpu, df_breathing_data = load_session(session_number)
     df_max_processed = load_session_parquet(session_number, MAX_NAME)
     df_mpu_processed = load_session_parquet(session_number, MPU_NAME)
 
-    config = get_validation_config()
+    max_mpu_config = get_max_mpu_validation_config()
+    breathing_config = get_breathing_validation_config()
 
-    report = _validate_session(df_max, df_mpu, df_max_processed, df_mpu_processed, config, session_number)
+    report = _validate_session(
+        df_max,
+        df_mpu,
+        df_max_processed,
+        df_mpu_processed,
+        df_breathing_data,
+        max_mpu_config,
+        breathing_config,
+        session_number
+    )
     save_session_validation_report(session_number, report)
 
 
@@ -28,13 +39,15 @@ def _validate_session(
         df_mpu: pd.DataFrame,
         df_max_processed: pd.DataFrame,
         df_mpu_processed: pd.DataFrame,
-        config: ValidationConfig,
+        df_breathing_data: pd.DataFrame,
+        max_mpu_config: MaxMpuValidationConfig,
+        breathing_config: BreathingValidationConfig,
         session_number: str
 ):
     max_report = _validate_sensor(
         df_max,
         df_max_processed,
-        config,
+        max_mpu_config,
         channels=MAX_CHANNELS,
         name=MAX_NAME
     )
@@ -42,24 +55,29 @@ def _validate_session(
     mpu_report = _validate_sensor(
         df_mpu,
         df_mpu_processed,
-        config,
+        max_mpu_config,
         channels=MPU_CHANNELS,
         name=MPU_NAME
     )
 
-    overall = "PASS" if (max_report["status"] == "PASS" and mpu_report["status"] == "PASS") else "FAIL"
+    breathing_report = _validate_breathing_data(df_breathing_data, breathing_config)
+
+    checks = [max_report["status"], mpu_report["status"], breathing_report["status"]]
+    overall = "FAIL" if "FAIL" in checks else "PASS"
+
     return {
         "session": str(session_number),
         "status": overall,
         "max30102": max_report,
         "mpu6050": mpu_report,
+        "breathing_data": breathing_report,
     }
 
 
 def _validate_sensor(
         df: pd.DataFrame,
         df_processed: pd.DataFrame,
-        config: ValidationConfig,
+        config: MaxMpuValidationConfig,
         channels: list[str],
         name: str,
 ):
@@ -103,6 +121,31 @@ def _validate_sensor(
         "sensor_status": sensor,
         "sensor_quality": quality,
         "bad_segments": bad_segments,
+    }
+
+
+def _validate_breathing_data(
+    df: pd.DataFrame,
+    config: BreathingValidationConfig,
+):
+    # params
+    time_column = config.time_column
+    max_jitter_ms = config.max_jitter_ms
+    flatline_min_samples = config.flatline_min_samples
+    channels = config.channels_to_check
+    min_val, max_val = config.min_value, config.max_value
+
+    # validation checks
+    ta = _check_time_axis_breathing(df, time_column, max_jitter_ms)
+    sensor = _check_sensor_status(df, channels, time_column, flatline_min_samples, min_val, max_val)
+
+    checks = [ta["status"], sensor["status"]]
+    overall = "FAIL" if "FAIL" in checks else "PASS"
+
+    return {
+        "status": overall,
+        "time_axis": ta,
+        "sensor_status": sensor,
     }
 
 
@@ -323,6 +366,28 @@ def _validate_quality(
     return {
             "status": "FAIL" if has_issues else "PASS",
             "channels": channel_reports,
+    }
+
+
+def _check_time_axis_breathing(
+        df: pd.DataFrame,
+        time_col: str,
+        max_jitter_ms: float,
+):
+    if len(df) < 2:
+        return {"status": "FAIL", "reason": "less_than_2_samples"}
+
+    mask = df[time_col].diff().dropna() <= 0
+    non_monotonic_count = int(mask.sum())
+
+    jitter_ms = float(df[time_col].std())
+
+    status = "PASS" if (jitter_ms < max_jitter_ms and non_monotonic_count == 0) else "FAIL"
+
+    return {
+        "status": status,
+        "non_monotonic_count": non_monotonic_count,
+        "jitter_ms": round(jitter_ms, 4),
     }
 
 
