@@ -76,6 +76,12 @@ def load_session_parquet(session_number: str, channel: str) -> pd.DataFrame:
     return df
 
 
+def load_session_breathing_data(session_number: str) -> pd.DataFrame:
+    session_dir = get_session_dir(session_number)
+    df = pd.read_csv(session_dir / f"breathing_data_{session_number}.csv")
+    return df
+
+
 def save_session_parquet(df, session_number: str, channel: str) -> None:
     session_dir = get_session_dir(session_number)
     df.to_parquet(session_dir / f"{channel}_{session_number}_pr.parquet", engine='pyarrow')
