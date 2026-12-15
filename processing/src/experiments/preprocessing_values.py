@@ -50,9 +50,6 @@ def experiment_max_preprocess_values_session(
             fs=target_fs,
         )
 
-    # todo: maybe add for each graph?
-    # df_max = estimate_quality(df_max, MAX_CHANNELS, target_fs, estimate_quality_config)
-
 
 def experiment_mpu_preprocess_values_session(
         df_mpu: pd.DataFrame,
@@ -102,7 +99,7 @@ def experiment_preprocess_values_all_sessions():
 
 
 def experiment_preprocess_values_session(session_number: str):
-    df_max, df_mpu = load_session(session_number)
+    df_max, df_mpu, _ = load_session(session_number)
 
     # common processing params
     common_preprocessing_config = get_common_preprocessing_config()

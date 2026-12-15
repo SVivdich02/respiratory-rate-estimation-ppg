@@ -8,7 +8,7 @@ from utils.session_io import list_sessions, load_session, load_session_parquet, 
 
 def visualize_raw_session(session_number):
     # load MPU and MAX data for the session
-    df_max, df_mpu = load_session(session_number)
+    df_max, df_mpu, _ = load_session(session_number)
 
     plots = {
         "Red": (df_max, ["red"]),

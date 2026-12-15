@@ -14,7 +14,7 @@ def preprocess_all_sessions():
 
 
 def preprocess_session(session_number: str):
-    df_max, df_mpu = load_session(session_number)
+    df_max, df_mpu, _ = load_session(session_number)
 
     common_config = get_common_preprocessing_config()
     time_column = common_config.time_column

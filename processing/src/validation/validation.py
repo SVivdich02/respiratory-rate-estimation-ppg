@@ -13,7 +13,7 @@ def validate_all_sessions():
 
 
 def validate_session(session_number: str):
-    df_max, df_mpu = load_session(session_number)
+    df_max, df_mpu, _ = load_session(session_number)
     df_max_processed = load_session_parquet(session_number, MAX_NAME)
     df_mpu_processed = load_session_parquet(session_number, MPU_NAME)
 
