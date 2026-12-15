@@ -1,11 +1,12 @@
-import argparse
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from scipy import signal
-from utils.session_io import get_session_dir, list_sessions, load_session, load_session_parquet, save_plot_html
+
+from constants import MAX_NAME, MPU_NAME
+from utils.session_io import list_sessions, load_session, load_session_parquet, save_plot_html
 
 
-def visualize_session(session_number):
+def visualize_raw_session(session_number):
     # load MPU and MAX data for the session
     df_max, df_mpu = load_session(session_number)
 
@@ -50,12 +51,10 @@ def visualize_session(session_number):
     save_plot_html(session_number=session_number, fig=fig, filename=f"plot_{session_number}.html", folder="raw_session_visualization", type="visualization")
 
 
-
 def visualize_processed_session(session_number, channel):
     df = load_session_parquet(session_number, channel)
 
-    #TODO: change this
-    if channel == "max":
+    if channel == MAX_NAME:
         plots = {
             "Red": (df, ["red", "red_quality_templatematch", "red_quality_ho2025"]),
             "IR": (df, ["ir", "ir_quality_templatematch", "ir_quality_ho2025"]),
@@ -109,6 +108,7 @@ def visualize_processed_session(session_number, channel):
 
     save_plot_html(session_number=session_number, fig=fig, filename=f"plot_processed_{channel}_{session_number}.html", folder="processed_session_visualization", type="visualization")
 
+
 def visualize_steps(session_number, steps: dict, channel, fs):
     step_names = list(steps.keys())
     total_rows = len(step_names) + 1 
@@ -160,22 +160,14 @@ def visualize_steps(session_number, steps: dict, channel, fs):
 
     save_plot_html(session_number=session_number, fig=fig, filename=f"plot_steps_{channel}_{session_number}.html", folder="steps_session_visualization", type="visualization")
 
+
 def visualize_all_sessions():
     # loop through all session folders in chronological order
     for session_number in list_sessions():
-        visualize_session(session_number)
-        visualize_processed_session(session_number, "max")
-        visualize_processed_session(session_number, "mpu")
+        visualize_raw_and_processed_session(session_number)
 
 
-if __name__ == "__main__":
-    # parse optional session ID from the command line
-    parser = argparse.ArgumentParser()
-    parser.add_argument("session", nargs="?", default=None, help="Session ID (omit to run all)")
-    args = parser.parse_args()
-
-    # run a single session if provided, otherwise run all
-    if args.session is not None:
-        visualize_session(args.session)
-    else:
-        visualize_all_sessions()
+def visualize_raw_and_processed_session(session_number: str):
+    visualize_raw_session(session_number)
+    visualize_processed_session(session_number, MAX_NAME)
+    visualize_processed_session(session_number, MPU_NAME)

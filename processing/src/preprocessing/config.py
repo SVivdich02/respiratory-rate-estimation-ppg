@@ -6,7 +6,7 @@ from functools import lru_cache
 class BandpassFilterConfig:
     lowcut: float
     highcut: float
-    order: int  = 4
+    order: int = 4
 
 
 @dataclass(frozen=True)

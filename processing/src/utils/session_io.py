@@ -62,7 +62,7 @@ def save_session_parquet(df, session_number: str, channel: str) -> None:
     df.to_parquet(session_dir / f"{channel}_{session_number}_pr.parquet", engine='pyarrow')
 
 
-def save_session_validation_report(session_number: str, report: dict[str, Any]) -> None:
+def save_session_validation_report(session_number: str, report: dict) -> None:
     output_path = get_session_dir(session_number) / f"validation_{session_number}.json"
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)

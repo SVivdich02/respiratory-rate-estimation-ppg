@@ -1,10 +1,8 @@
-import json
-
 import pandas as pd
 
 from constants import MAX_CHANNELS, MAX_NAME, MPU_CHANNELS, MPU_NAME
 from preprocessing.config import MaxPreprocessingConfig, MpuPreprocessingConfig
-from utils.session_io import list_sessions, load_session, get_session_dir, load_session_parquet
+from utils.session_io import list_sessions, load_session, load_session_parquet, save_session_validation_report
 from validation.config import get_validation_config, ValidationConfig
 
 
@@ -22,14 +20,7 @@ def validate_session(session_number: str):
     config = get_validation_config()
 
     report = _validate_session(df_max, df_mpu, df_max_processed, df_mpu_processed, config, session_number)
-    _write_validation_report(session_number, report)
-
-
-def _write_validation_report(session_number: str, report: dict):
-    output_path = get_session_dir(session_number) / f"validation_{session_number}.json"
-    with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(report, f, indent=2)
-    print(f"Saved: {output_path}")
+    save_session_validation_report(session_number, report)
 
 
 def _validate_session(
