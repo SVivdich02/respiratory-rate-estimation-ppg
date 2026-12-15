@@ -1,14 +1,5 @@
 from dataclasses import dataclass, field
-
-
-@dataclass(frozen=True)
-class WindowExtractionConfig:
-    channel: str
-    window_length: int = 30
-    window_overlap: float = 0.1
-    use_nk_clean: bool = False
-    min_samples: int = 10
-    bad_quality_threshold: float = 0.9
+from functools import lru_cache
 
 
 @dataclass(frozen=True)
@@ -29,9 +20,13 @@ class EstimateQualityConfig:
 
 
 @dataclass(frozen=True)
-class MaxPreprocessingConfig:
+class PreprocessingCommonConfig:
     time_column: str = "t_s"
     target_fs: float = 100.0
+
+
+@dataclass(frozen=True)
+class MaxPreprocessingConfig:
     plot_steps: bool = True
     bandpass_filter: BandpassFilterConfig = field(
         default_factory=lambda: BandpassFilterConfig(lowcut=0.1, highcut=12.0)
@@ -44,8 +39,6 @@ class MaxPreprocessingConfig:
 
 @dataclass(frozen=True)
 class MpuPreprocessingConfig:
-    time_column: str = "t_s"
-    target_fs: float = 100.0
     plot_steps: bool = True
     bandpass_filter: BandpassFilterConfig = field(
         default_factory=lambda : BandpassFilterConfig(lowcut=0.1, highcut=0.5)
@@ -54,6 +47,18 @@ class MpuPreprocessingConfig:
     estimate_quality: EstimateQualityConfig = field(
             default_factory=lambda: EstimateQualityConfig(methods=["templatematch"])
     )
-    window_extraction: WindowExtractionConfig = field(
-        default_factory=lambda : WindowExtractionConfig(channel="a_z")
-    )
+
+
+@lru_cache(maxsize=1)
+def get_max_preprocessing_config() -> MaxPreprocessingConfig:
+    return MaxPreprocessingConfig()
+
+
+@lru_cache(maxsize=1)
+def get_mpu_preprocessing_config() -> MpuPreprocessingConfig:
+    return MpuPreprocessingConfig()
+
+
+@lru_cache(maxsize=1)
+def get_common_preprocessing_config() -> PreprocessingCommonConfig:
+    return PreprocessingCommonConfig()

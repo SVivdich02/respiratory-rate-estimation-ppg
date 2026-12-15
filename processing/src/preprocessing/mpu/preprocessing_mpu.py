@@ -1,18 +1,9 @@
-from functools import lru_cache
-
 import neurokit2 as nk
 import pandas as pd
-from plotly.graph_objs import Figure
 
 from constants import MPU_CHANNELS
-from preprocessing.config import MpuPreprocessingConfig, WindowExtractionConfig, EstimateQualityConfig, \
-    TrimEdgesFilterConfig, BandpassFilterConfig
+from preprocessing.config import EstimateQualityConfig, TrimEdgesFilterConfig, BandpassFilterConfig, get_mpu_preprocessing_config
 from preprocessing.common import resample_to_uniform, bandpass_filter, trim_edges, normalize
-
-
-@lru_cache(maxsize=1)
-def _get_config() -> MpuPreprocessingConfig:
-    return MpuPreprocessingConfig()
 
 
 def _estimate_quality(
@@ -22,7 +13,7 @@ def _estimate_quality(
         estimate_quality_config: EstimateQualityConfig,
 ):
     # params
-    methods: str = estimate_quality_config.methods
+    methods: list[str] = estimate_quality_config.methods
 
     for channel in channels:
         for method in methods:
@@ -30,7 +21,7 @@ def _estimate_quality(
 
             df[f"{channel}_quality_{method}"] = nk.rsp_quality(
                 channel_clean,
-                sampling_rate=fs,
+                sampling_rate=int(fs),
                 method=method,
             )
 
@@ -39,19 +30,18 @@ def _estimate_quality(
 
 def preprocess_mpu_session(
         df_mpu: pd.DataFrame,
-        session_number: str,
-        t_start: str,
-        t_end: str
+        time_column: str,
+        target_fs: float,
+        t_start: float,
+        t_end: float
 ):
     # params
-    time_column = _get_config().time_column
-    target_fs = _get_config().target_fs
-    plot_steps = _get_config().plot_steps
-    bandpass_config: BandpassFilterConfig = _get_config().bandpass_filter
-    trim_edges_config: TrimEdgesFilterConfig = _get_config().trim_edges_filter
-    estimate_quality_config: EstimateQualityConfig = _get_config().estimate_quality
+    config = get_mpu_preprocessing_config()
+    plot_steps = config.plot_steps
+    bandpass_config: BandpassFilterConfig = config.bandpass_filter
+    trim_edges_config: TrimEdgesFilterConfig = config.trim_edges_filter
+    estimate_quality_config: EstimateQualityConfig = config.estimate_quality
 
-    # todo Sofia: df_mpu["a"] = np.sqrt(df_mpu["a_x"]**2+df_mpu["a_y"]**2+df_mpu["a_z"]**2)
     steps = {}
     if plot_steps:
         steps["0_raw"] = df_mpu.copy()
@@ -74,5 +64,4 @@ def preprocess_mpu_session(
 
     df_mpu = _estimate_quality(df_mpu, MPU_CHANNELS, target_fs, estimate_quality_config)
 
-
-    return df_mpu, steps, target_fs
+    return df_mpu, steps
