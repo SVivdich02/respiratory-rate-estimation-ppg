@@ -1,9 +1,11 @@
+import argparse
 import random
 import time
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
 
+from utils.session_io import save_txt_file, save_rows_csv
 
 # breathing mode -> [min_HZ, max_HZ]
 MODES: dict[str, list[float]] = {
@@ -292,6 +294,9 @@ def _evaluate_segment_at(t_sec: float, segments: list[dict]) -> dict:
 
 
 def run(
+    session_number: str,
+    filename_schedule: str,
+    filename_rows: str,
     total_duration_sec: float = TOTAL_DURATION_SEC,
     x_history_sec: float = X_HISTORY_SEC,
     seed: int | None = None,
@@ -313,8 +318,9 @@ def run(
         seed=seed,
     )
 
-    session_info = format_session_schedule(segments, MODES)
-    print(session_info)
+    session_schedule_txt = format_session_schedule(segments, MODES)
+    save_txt_file(session_number, filename_schedule, session_schedule_txt)
+    print(session_schedule_txt)
 
     t_start_pc_sec = time.time()
     prev_t_sec: float | None = None
@@ -411,11 +417,28 @@ def run(
     plt.tight_layout()
     plt.show()
 
+    save_rows_csv(session_number, filename_rows, rows)
     print(f"{len(rows)} rows; {sum(r['peak_event'] for r in rows)} peaks")
 
 
-if __name__ == "__main__":
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Setup")
+    parser.add_argument("--session_number", required=True, help="Session number (required)")
+    return parser.parse_args()
+
+
+def main():
+    args = parse_args()
+    session_number = args.session_number
+
     run(
+        session_number=session_number,
+        filename_schedule=f"breathing_schedule_{session_number}.txt",
+        filename_rows=f"breathing_data_{session_number}.csv",
         total_duration_sec=TOTAL_DURATION_SEC,
         x_history_sec=X_HISTORY_SEC,
     )
+
+
+if __name__ == "__main__":
+    main()
