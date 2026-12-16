@@ -21,13 +21,12 @@ def create_session_dir(session_number: str) -> None:
     session_dir.mkdir(parents=True, exist_ok=True)
 
 
-def get_session_init_files_for_recording(session_number: str) -> tuple[Path, Path, Path, Path]:
+def get_session_init_files_for_recording(session_number: str) -> tuple[Path, Path, Path]:
     session_dir = get_session_dir(session_number)
     file_max = session_dir / f"max_{session_number}.csv"
     file_mpu = session_dir / f"mpu_{session_number}.csv"
     file_log = session_dir / f"log_{session_number}.log"
-    file_start_meta = session_dir / f"start_meta_{session_number}.csv"
-    return file_max, file_mpu, file_log, file_start_meta
+    return file_max, file_mpu, file_log
 
 
 def list_sessions() -> list[str]:
