@@ -99,7 +99,7 @@ def experiment_preprocess_values_all_sessions():
 
 
 def experiment_preprocess_values_session(session_number: str):
-    df_max, df_mpu, _ = load_session(session_number)
+    df_max, df_mpu = load_session(session_number)
 
     # common processing params
     common_preprocessing_config = get_common_preprocessing_config()

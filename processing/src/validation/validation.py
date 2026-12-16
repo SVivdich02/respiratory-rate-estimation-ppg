@@ -2,7 +2,8 @@ import pandas as pd
 
 from constants import MAX_CHANNELS, MAX_NAME, MPU_CHANNELS, MPU_NAME
 from preprocessing.config import MaxPreprocessingConfig, MpuPreprocessingConfig
-from utils.session_io import list_sessions, load_session, load_session_parquet, save_session_validation_report
+from utils.session_io import list_sessions, load_session, load_session_parquet, save_session_validation_report, \
+    load_session_breathing_data
 from validation.config import get_max_mpu_validation_config, MaxMpuValidationConfig, BreathingValidationConfig, \
     get_breathing_validation_config
 
@@ -14,9 +15,10 @@ def validate_all_sessions():
 
 
 def validate_session(session_number: str):
-    df_max, df_mpu, df_breathing_data = load_session(session_number)
+    df_max, df_mpu = load_session(session_number)
     df_max_processed = load_session_parquet(session_number, MAX_NAME)
     df_mpu_processed = load_session_parquet(session_number, MPU_NAME)
+    df_breathing_data = load_session_breathing_data(session_number)
 
     max_mpu_config = get_max_mpu_validation_config()
     breathing_config = get_breathing_validation_config()
@@ -44,32 +46,32 @@ def _validate_session(
         breathing_config: BreathingValidationConfig,
         session_number: str
 ):
-    # max_report = _validate_sensor(
-    #     df_max,
-    #     df_max_processed,
-    #     max_mpu_config,
-    #     channels=MAX_CHANNELS,
-    #     name=MAX_NAME
-    # )
-    #
-    # mpu_report = _validate_sensor(
-    #     df_mpu,
-    #     df_mpu_processed,
-    #     max_mpu_config,
-    #     channels=MPU_CHANNELS,
-    #     name=MPU_NAME
-    # )
+    max_report = _validate_sensor(
+        df_max,
+        df_max_processed,
+        max_mpu_config,
+        channels=MAX_CHANNELS,
+        name=MAX_NAME
+    )
+
+    mpu_report = _validate_sensor(
+        df_mpu,
+        df_mpu_processed,
+        max_mpu_config,
+        channels=MPU_CHANNELS,
+        name=MPU_NAME
+    )
 
     breathing_report = _validate_breathing_data(df_breathing_data, breathing_config)
 
-    checks = [breathing_report["status"]]
+    checks = [max_report["status"], mpu_report["status"], breathing_report["status"]]
     overall = "FAIL" if "FAIL" in checks else "PASS"
 
     return {
         "session": str(session_number),
         "status": overall,
-        # "max30102": max_report,
-        # "mpu6050": mpu_report,
+        "max30102": max_report,
+        "mpu6050": mpu_report,
         "breathing_data": breathing_report,
     }
 

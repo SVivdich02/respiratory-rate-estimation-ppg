@@ -38,7 +38,7 @@ def list_sessions() -> list[str]:
     ]
 
 
-def load_session(session_number: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def load_session(session_number: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     session_dir = get_session_dir(session_number)
     df_max = pd.read_csv(session_dir / f"max_{session_number}.csv")
     df_mpu = pd.read_csv(session_dir / f"mpu_{session_number}.csv")
@@ -47,27 +47,7 @@ def load_session(session_number: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.Da
     df_max["t_s"] = (df_max["max_t_ms"] - first_time) / 1000
     df_mpu["t_s"] = (df_mpu["mpu_t_ms"] - first_time) / 1000
 
-    """
-    We are only interested in the part of the signal for which we know the breathing pattern.
-    Since the program used to generate breathing tasks starts later, we trim the beginning
-    of the recording from both max and mpu data
-    """
-
-    df_start_meta = pd.read_csv(session_dir / f"start_meta_{session_number}.csv")
-    t_pc_ms_received_both_max_mpu = df_start_meta["t_pc_ms"].max()
-
-    df_breathing_data = pd.read_csv(session_dir / f"breathing_data_{session_number}.csv")
-    t_pc_ms_first_breathing_data = df_breathing_data["t_pc_ms"].iloc[0]
-
-    t_pc_ms_no_breathing_data = t_pc_ms_first_breathing_data - t_pc_ms_received_both_max_mpu
-
-    mask_to_drop_max = ((df_max["t_s"] * 1000.0) <= t_pc_ms_no_breathing_data)
-    df_max = df_max[~mask_to_drop_max].copy()
-
-    mask_to_drop_mpu = ((df_mpu["t_s"] * 1000.0) <= t_pc_ms_no_breathing_data)
-    df_mpu = df_mpu[~mask_to_drop_mpu].copy()
-
-    return df_max, df_mpu, df_breathing_data
+    return df_max, df_mpu
 
 
 def load_session_parquet(session_number: str, channel: str) -> pd.DataFrame:
