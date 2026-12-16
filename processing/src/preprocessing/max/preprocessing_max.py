@@ -1,7 +1,7 @@
 import neurokit2 as nk
 import pandas as pd
 
-from constants import MAX_CHANNELS
+from constants import MAX_CHANNELS, MAX_CHANNELS_INTERP
 from preprocessing.config import BandpassFilterConfig, TrimEdgesFilterConfig, EstimateQualityConfig, get_max_preprocessing_config
 from preprocessing.common import resample_to_uniform, bandpass_filter, trim_edges, normalize
 
@@ -57,8 +57,8 @@ def preprocess_max_session(
     steps = {}
     if plot_steps:
         steps["0_raw"] = df_max.copy()
-    
-    df_max = resample_to_uniform(df_max, MAX_CHANNELS, target_fs, time_column, t_start=t_start, t_end=t_end)
+
+    df_max = resample_to_uniform(df_max, MAX_CHANNELS_INTERP, target_fs, time_column, t_start=t_start, t_end=t_end)
     if plot_steps:
         steps["1_resampled"] = df_max.copy()
 

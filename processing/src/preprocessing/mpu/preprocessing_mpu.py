@@ -1,7 +1,7 @@
 import neurokit2 as nk
 import pandas as pd
 
-from constants import MPU_CHANNELS
+from constants import MPU_CHANNELS, MPU_CHANNELS_INTERP
 from preprocessing.config import EstimateQualityConfig, TrimEdgesFilterConfig, BandpassFilterConfig, get_mpu_preprocessing_config
 from preprocessing.common import resample_to_uniform, bandpass_filter, trim_edges, normalize
 
@@ -46,9 +46,10 @@ def preprocess_mpu_session(
     if plot_steps:
         steps["0_raw"] = df_mpu.copy()
 
-    df_mpu = resample_to_uniform(df_mpu, MPU_CHANNELS, target_fs, time_column, t_start=t_start, t_end=t_end)
+    df_mpu = resample_to_uniform(df_mpu, MPU_CHANNELS_INTERP, target_fs, time_column, t_start=t_start, t_end=t_end)
+    df_mpu_interp = df_mpu.copy()
     if plot_steps:
-        steps["1_resampled"] = df_mpu.copy()
+        steps["1_resampled"] = df_mpu_interp
 
     df_mpu = bandpass_filter(df_mpu, MPU_CHANNELS, target_fs, bandpass_config)
     if plot_steps:
@@ -64,4 +65,4 @@ def preprocess_mpu_session(
 
     df_mpu = _estimate_quality(df_mpu, MPU_CHANNELS, target_fs, estimate_quality_config)
 
-    return df_mpu, steps
+    return df_mpu, df_mpu_interp, steps

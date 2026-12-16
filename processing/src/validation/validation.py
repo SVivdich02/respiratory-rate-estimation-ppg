@@ -2,8 +2,7 @@ import pandas as pd
 
 from constants import MAX_CHANNELS, MAX_NAME, MPU_CHANNELS, MPU_NAME
 from preprocessing.config import MaxPreprocessingConfig, MpuPreprocessingConfig
-from utils.session_io import list_sessions, load_session, load_session_parquet, save_session_validation_report, \
-    load_session_breathing_data
+from utils.session_io import list_sessions, load_session_parquet, save_session_validation_report, load_session
 from validation.config import get_max_mpu_validation_config, MaxMpuValidationConfig, BreathingValidationConfig, \
     get_breathing_validation_config
 
@@ -15,10 +14,9 @@ def validate_all_sessions():
 
 
 def validate_session(session_number: str):
-    df_max, df_mpu = load_session(session_number)
+    df_max, df_mpu, df_breathing = load_session(session_number)
     df_max_processed = load_session_parquet(session_number, MAX_NAME)
     df_mpu_processed = load_session_parquet(session_number, MPU_NAME)
-    df_breathing_data = load_session_breathing_data(session_number)
 
     max_mpu_config = get_max_mpu_validation_config()
     breathing_config = get_breathing_validation_config()
@@ -28,7 +26,7 @@ def validate_session(session_number: str):
         df_mpu,
         df_max_processed,
         df_mpu_processed,
-        df_breathing_data,
+        df_breathing,
         max_mpu_config,
         breathing_config,
         session_number
@@ -41,7 +39,7 @@ def _validate_session(
         df_mpu: pd.DataFrame,
         df_max_processed: pd.DataFrame,
         df_mpu_processed: pd.DataFrame,
-        df_breathing_data: pd.DataFrame,
+        df_breathing: pd.DataFrame,
         max_mpu_config: MaxMpuValidationConfig,
         breathing_config: BreathingValidationConfig,
         session_number: str
@@ -62,7 +60,7 @@ def _validate_session(
         name=MPU_NAME
     )
 
-    breathing_report = _validate_breathing_data(df_breathing_data, breathing_config)
+    breathing_report = _validate_breathing_data(df_breathing, breathing_config)
 
     checks = [max_report["status"], mpu_report["status"], breathing_report["status"]]
     overall = "FAIL" if "FAIL" in checks else "PASS"
