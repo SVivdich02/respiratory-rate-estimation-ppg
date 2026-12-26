@@ -19,13 +19,13 @@ TASK_DURATION_MIN_SEC: int = 100
 TASK_DURATION_MAX_SEC: int = 120
 
 # duration of the rest period after a task (in seconds)
-REST_DURATION_MIN_SEC: float = 10.0
-REST_DURATION_MAX_SEC: float = 15.0
+REST_DURATION_MIN_SEC: float = 30.0
+REST_DURATION_MAX_SEC: float = 35.0
 REST_HZ: float = 0.25
 
 # duration of the warm-up period before a task (in seconds)
-WARM_UP_DURATION_MIN_SEC: float = 8.0
-WARM_UP_DURATION_MAX_SEC: float = 10.0
+WARM_UP_DURATION_MIN_SEC: float = 12.0
+WARM_UP_DURATION_MAX_SEC: float = 15.0
 
 # the number of breathing modes (from MODES) to display within a single task (from 1 to 3)
 MODES_PER_TASK_MIN: int = 2

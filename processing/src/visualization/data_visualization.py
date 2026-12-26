@@ -204,6 +204,10 @@ def visualize_raw_and_processed_breathing_session(session_number):
 
 def visualize_mpu_and_processed_breathing_session(session_number):
     df_mpu = load_session_parquet(session_number, MPU_NAME)
+
+    # todo Sofia: check and test
+    df_mpu["a_z"] = -df_mpu["a_z"]
+
     df_breathing = load_session_parquet(session_number, BREATHING_NAME)
 
     colors = {
@@ -237,7 +241,8 @@ def visualize_mpu_and_processed_breathing_session(session_number):
             annotation_font_size=11,
         )
 
-    for col in MPU_CHANNELS:
+    # todo Sofia: rewrite
+    for col in ["a_z"]:
         fig.add_trace(
             go.Scatter(
                 x=df_mpu["mpu_t_pc_ms"],

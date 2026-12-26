@@ -1,4 +1,3 @@
-from functools import lru_cache
 import pandas as pd
 
 from feature_extraction.config import MpuFeatureConfig, MaxFeatureConfig
@@ -9,7 +8,7 @@ from feature_extraction.rsp_features.rsp_features_extract import extract_rsp_fea
 from utils.session_io import list_sessions, load_session_parquet
 
 
-def extract_features_for_session(
+def _extract_features_for_session(
     df_mpu_processed: pd.DataFrame,
     df_max_processed: pd.DataFrame,
     config_max: MaxFeatureConfig | None = None,
@@ -68,21 +67,25 @@ def extract_features_for_session(
 
     return results
 
+
 def extract_features_for_all_sessions() -> dict[str, list[WindowResult]]:
     all_results: dict[str, list[WindowResult]] = {}
     for session_number in list_sessions():
-        df_max = load_session_parquet(session_number=session_number, channel="max")
-        df_mpu = load_session_parquet(session_number=session_number, channel="mpu")
-
-        config_max = MaxFeatureConfig()
-        config_mpu = MpuFeatureConfig()
-
-        all_results[session_number] = extract_features_for_session(
-            df_mpu_processed=df_mpu,
-            df_max_processed=df_max,
-            config_max=config_max,
-            config_mpu=config_mpu,
-        )
+        all_results[session_number] = extract_features_for_session(session_number)
         print(all_results)
-
     return all_results
+
+
+def extract_features_for_session(session_number: str) -> list[WindowResult]:
+    df_max = load_session_parquet(session_number=session_number, channel="max")
+    df_mpu = load_session_parquet(session_number=session_number, channel="mpu")
+
+    config_max = MaxFeatureConfig()
+    config_mpu = MpuFeatureConfig()
+
+    return _extract_features_for_session(
+        df_mpu_processed=df_mpu,
+        df_max_processed=df_max,
+        config_max=config_max,
+        config_mpu=config_mpu,
+    )
