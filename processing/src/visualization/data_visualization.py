@@ -2,7 +2,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from scipy import signal
 
-from constants import MAX_NAME, MPU_NAME, BREATHING_NAME, MPU_CHANNELS
+from constants import MAX_NAME, MPU_NAME, BREATHING_NAME
 from utils.session_io import list_sessions, load_session, load_session_parquet, save_plot_html, \
     load_session_breathing_data
 
@@ -297,10 +297,10 @@ def visualize_mpu_and_processed_breathing_session(session_number):
 def visualize_all_sessions():
     # loop through all session folders in chronological order
     for session_number in list_sessions():
-        visualize_raw_and_processed_session(session_number)
+        visualize_session(session_number)
 
 
-def visualize_raw_and_processed_session(session_number: str):
+def visualize_session(session_number: str):
     visualize_raw_session(session_number)
     visualize_processed_session(session_number, MAX_NAME)
     visualize_processed_session(session_number, MPU_NAME)
