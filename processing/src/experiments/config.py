@@ -1,8 +1,9 @@
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 
 @dataclass(frozen=True)
-class BandpassFilterConfig:
+class BandpassFilterExperimentConfig:
     lowcut: list[float]
     lowcut_default: float
     highcut: list[float]
@@ -10,12 +11,13 @@ class BandpassFilterConfig:
     order: list[int] 
     order_default: int
 
+
 @dataclass(frozen=True)
-class MaxPreprocessingConfig:
+class MaxExperimentConfig:
     time_column: str = "t_s"
     target_fs: float = 100.0
-    bandpass_filter: BandpassFilterConfig = field(
-        default_factory=lambda: BandpassFilterConfig(
+    bandpass_filter: BandpassFilterExperimentConfig = field(
+        default_factory=lambda: BandpassFilterExperimentConfig(
             lowcut=[0.01, 0.05, 0.1, 0.25, 0.5, 1.0],
             lowcut_default=0.1,
             highcut=[2.5, 5.0, 7.5, 10.0, 12.0, 25.0],
@@ -25,12 +27,13 @@ class MaxPreprocessingConfig:
         )
     )
 
+
 @dataclass(frozen=True)
-class MpuPreprocessingConfig:
+class MpuExperimentConfig:
     time_column: str = "t_s"
     target_fs: float = 100.0
-    bandpass_filter: BandpassFilterConfig = field(
-       default_factory=lambda: BandpassFilterConfig(
+    bandpass_filter: BandpassFilterExperimentConfig = field(
+       default_factory=lambda: BandpassFilterExperimentConfig(
             lowcut=[0.01, 0.05, 0.1, 0.25, 0.5, 1.0],
             lowcut_default=0.1,
             highcut=[2.5, 5.0, 7.5, 10.0, 12.0, 25.0],
@@ -39,3 +42,13 @@ class MpuPreprocessingConfig:
             order_default=4
         )
     )
+
+
+@lru_cache(maxsize=1)
+def get_max_experiment_config() -> MaxExperimentConfig:
+    return MaxExperimentConfig()
+
+
+@lru_cache(maxsize=1)
+def get_mpu_experiment_config() -> MpuExperimentConfig:
+    return MpuExperimentConfig()

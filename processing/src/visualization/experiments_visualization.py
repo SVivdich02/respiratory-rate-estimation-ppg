@@ -4,7 +4,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 from preprocessing.common import bandpass_filter
-from preprocessing.config import BandpassFilterConfig  # adjust import to match bandpass_filter's config class
+from preprocessing.config import BandpassFilterConfig  # todo adjust import to match bandpass_filter's config class
 from utils.session_io import save_plot_html
 
 

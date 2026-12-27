@@ -1,16 +1,17 @@
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from constants import MAX_NAME
 
 
 @dataclass(frozen=True)
-class ValidationMaxConfig:
+class MaxValidationConfig:
     min_signal_value: int = 0
     max_signal_value: int = 262143
 
 
 @dataclass(frozen=True)
-class ValidationConfig:
+class MaxMpuValidationConfig:
     time_column: str = "t_s"
     target_fs: float = 100.0
     tolerance_percent: float = 0.5
@@ -18,7 +19,8 @@ class ValidationConfig:
     gap_threshold_ms: float = 15.0
     max_allowed_gaps: int = 0
     flatline_min_samples: int = 50
-    max_config: ValidationMaxConfig = field(default_factory=ValidationMaxConfig)
+    mean_quality_threshold: float = 0.7
+    max_config: MaxValidationConfig = field(default_factory=MaxValidationConfig)
 
     def min_signal_value(self, sensor: str) -> int | None:
         if sensor == MAX_NAME:
@@ -32,3 +34,18 @@ class ValidationConfig:
 
     def dt_us_column(self, sensor: str) -> str:
         return sensor + "_dt_us"
+
+
+@dataclass(frozen=True)
+class BreathingValidationConfig:
+    time_column: str = "t_pc_ms"
+
+
+@lru_cache(maxsize=1)
+def get_max_mpu_validation_config() -> MaxMpuValidationConfig:
+    return MaxMpuValidationConfig()
+
+
+@lru_cache(maxsize=1)
+def get_breathing_validation_config() -> BreathingValidationConfig:
+    return BreathingValidationConfig()

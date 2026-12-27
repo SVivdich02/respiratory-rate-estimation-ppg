@@ -1,13 +1,15 @@
-import argparse
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from scipy import signal
-from utils.session_io import get_session_dir, list_sessions, load_session, load_session_parquet, save_plot_html
+
+from constants import MAX_NAME, MPU_NAME, BREATHING_NAME
+from utils.session_io import list_sessions, load_session, load_session_parquet, save_plot_html, \
+    load_session_breathing_data
 
 
-def visualize_session(session_number):
+def visualize_raw_session(session_number):
     # load MPU and MAX data for the session
-    df_max, df_mpu = load_session(session_number)
+    df_max, df_mpu, _ = load_session(session_number)
 
     plots = {
         "Red": (df_max, ["red"]),
@@ -50,12 +52,10 @@ def visualize_session(session_number):
     save_plot_html(session_number=session_number, fig=fig, filename=f"plot_{session_number}.html", folder="raw_session_visualization", type="visualization")
 
 
-
 def visualize_processed_session(session_number, channel):
     df = load_session_parquet(session_number, channel)
 
-    #TODO: change this
-    if channel == "max":
+    if channel == MAX_NAME:
         plots = {
             "Red": (df, ["red", "red_quality_templatematch", "red_quality_ho2025"]),
             "IR": (df, ["ir", "ir_quality_templatematch", "ir_quality_ho2025"]),
@@ -109,6 +109,7 @@ def visualize_processed_session(session_number, channel):
 
     save_plot_html(session_number=session_number, fig=fig, filename=f"plot_processed_{channel}_{session_number}.html", folder="processed_session_visualization", type="visualization")
 
+
 def visualize_steps(session_number, steps: dict, channel, fs):
     step_names = list(steps.keys())
     total_rows = len(step_names) + 1 
@@ -160,22 +161,148 @@ def visualize_steps(session_number, steps: dict, channel, fs):
 
     save_plot_html(session_number=session_number, fig=fig, filename=f"plot_steps_{channel}_{session_number}.html", folder="steps_session_visualization", type="visualization")
 
+
+def visualize_raw_and_processed_breathing_session(session_number):
+    df_breathing_raw = load_session_breathing_data(session_number)
+    df_breathing = load_session_parquet(session_number, BREATHING_NAME)
+
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+
+    fig.add_trace(
+        go.Scatter(
+            x=df_breathing_raw["t_pc_ms"],
+            y=df_breathing_raw["sine_val"],
+            mode="lines",
+            name="Raw breathing: sine_val",
+        ),
+        secondary_y=False,
+    )
+
+    fig.add_trace(
+        go.Scatter(
+            x=df_breathing["t_pc_ms"],
+            y=df_breathing["sine_val"],
+            mode="lines",
+            name="Processed breathing: sine_val",
+        ),
+        secondary_y=True,
+    )
+
+    fig.update_layout(
+        title="Raw vs Processed Breathing",
+        xaxis_title="Time (ms)",
+        hovermode="x unified",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
+    )
+
+    fig.update_yaxes(title_text="sine_val (raw)", secondary_y=False)
+    fig.update_yaxes(title_text="sine_val (processed)", secondary_y=True)
+
+    save_plot_html(session_number=session_number, fig=fig, filename=f"plot_raw_and_processed_breathing_{session_number}.html",
+                   folder="processed_session_visualization", type="visualization")
+
+
+def visualize_mpu_and_processed_breathing_session(session_number):
+    df_mpu = load_session_parquet(session_number, MPU_NAME)
+
+    # todo Sofia: check and test
+    df_mpu["a_z"] = -df_mpu["a_z"]
+
+    df_breathing = load_session_parquet(session_number, BREATHING_NAME)
+
+    colors = {
+        "warm-up": "rgba(253, 205, 172, 0.35)",
+        "task": "rgba(230, 245, 201, 0.35)",
+        "rest": "rgba(179, 226, 205, 0.35)"
+    }
+
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+
+    blocks = df_breathing["block_type"].fillna("unknown")
+    run_id = (blocks != blocks.shift()).cumsum()
+
+    for _, grp in df_breathing.groupby(run_id, sort=False):
+        btype = grp["block_type"].iloc[0]
+        if btype not in colors:
+            continue
+
+        x0 = grp["t_pc_ms"].iloc[0]
+        x1 = grp["t_pc_ms"].iloc[-1]
+
+        fig.add_vrect(
+            x0=x0,
+            x1=x1,
+            fillcolor=colors[btype],
+            opacity=1.0,
+            layer="below",
+            line_width=0,
+            annotation_text=f"{btype}",
+            annotation_position="top",
+            annotation_font_size=11,
+        )
+
+    # todo Sofia: rewrite
+    for col in ["a_z"]:
+        fig.add_trace(
+            go.Scatter(
+                x=df_mpu["mpu_t_pc_ms"],
+                y=df_mpu[col],
+                mode="lines",
+                name=f"MPU: {col}",
+            ),
+            secondary_y=False,
+        )
+
+    fig.add_trace(
+        go.Scatter(
+            x=df_breathing["t_pc_ms"],
+            y=df_breathing["sine_val"],
+            mode="lines",
+            name="Breathing processed: sine_val",
+        ),
+        secondary_y=True,
+    )
+
+    peaks_df = df_breathing[df_breathing["peak"] == 1]
+    fig.add_trace(
+        go.Scatter(
+            x=peaks_df["t_pc_ms"],
+            y=peaks_df["sine_val"],
+            mode="markers",
+            name="Peaks",
+            marker=dict(
+                size=8,
+                color="red",
+                symbol="circle",
+                line=dict(width=1, color="white"),
+            ),
+        ),
+        secondary_y=True,
+    )
+
+    fig.update_layout(
+        title="MPU vs Breathing",
+        xaxis_title="Time (ms)",
+        hovermode="x unified",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
+    )
+
+    fig.update_yaxes(title_text="MPU values", secondary_y=False)
+    fig.update_yaxes(title_text="Breathing sin values", secondary_y=True)
+
+    save_plot_html(session_number=session_number, fig=fig, filename=f"plot_processed_mpu_and_breathing_{session_number}.html",
+                   folder="processed_session_visualization", type="visualization")
+
+
 def visualize_all_sessions():
     # loop through all session folders in chronological order
     for session_number in list_sessions():
         visualize_session(session_number)
-        visualize_processed_session(session_number, "max")
-        visualize_processed_session(session_number, "mpu")
 
 
-if __name__ == "__main__":
-    # parse optional session ID from the command line
-    parser = argparse.ArgumentParser()
-    parser.add_argument("session", nargs="?", default=None, help="Session ID (omit to run all)")
-    args = parser.parse_args()
-
-    # run a single session if provided, otherwise run all
-    if args.session is not None:
-        visualize_session(args.session)
-    else:
-        visualize_all_sessions()
+def visualize_session(session_number: str):
+    visualize_raw_session(session_number)
+    visualize_processed_session(session_number, MAX_NAME)
+    visualize_processed_session(session_number, MPU_NAME)
+    visualize_mpu_and_processed_breathing_session(session_number)
+    visualize_raw_and_processed_breathing_session(session_number)

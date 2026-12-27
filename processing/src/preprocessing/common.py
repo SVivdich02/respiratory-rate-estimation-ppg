@@ -4,14 +4,16 @@ import pandas as pd
 
 from preprocessing.config import TrimEdgesFilterConfig, BandpassFilterConfig
 
+
 def get_common_time_range(
         df1: pd.DataFrame, 
         df2: pd.DataFrame,
-        time_col:str
+        time_col: str
 ) -> tuple[float, float]:
     t_start = max(df1[time_col].iloc[0], df2[time_col].iloc[0])
     t_end = min(df1[time_col].iloc[-1], df2[time_col].iloc[-1])
     return t_start, t_end
+
 
 def resample_to_uniform(
         df: pd.DataFrame,
@@ -52,7 +54,6 @@ def bandpass_filter(
     return df_filtered
 
 
-#TODO:think about resampling
 def trim_edges(
         df: pd.DataFrame,
         fs: float,

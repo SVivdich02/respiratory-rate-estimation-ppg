@@ -4,6 +4,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 
 import serial
 
@@ -11,11 +12,9 @@ from utils.session_io import create_session_dir, get_session_init_files_for_reco
 
 BAUD = 921600  # ESP32 Serial.begin(921600)
 
-FIELDS_MAX_EVENT = ["max_t_ms", "red", "ir", "max_dt_us"]
-FIELDS_MPU_EVENT = ["mpu_t_ms", "a_x", "a_y", "a_z", "g_x", "g_y", "g_z", "mpu_dt_us"]
+FIELDS_MAX_EVENT = ["max_t_ms", "red", "ir", "max_dt_us", "max_t_pc_ms"]
+FIELDS_MPU_EVENT = ["mpu_t_ms", "a_x", "a_y", "a_z", "g_x", "g_y", "g_z", "mpu_dt_us", "mpu_t_pc_ms"]
 INT_FIELDS = ["red", "ir", "max_dt_us", "mpu_dt_us"]
-
-FIELD_START_META_T_PC_MS = "t_pc_start_ms"
 
 FLUSH_INTERVAL_SECONDS = 1.0
 
@@ -130,18 +129,21 @@ def write_record(writer, fields: list[str], values: dict[str, int | float]) -> N
     writer.writerow(row)
 
 
-def log_start_meta(writer_start_meta) -> None:
-    now_pc_sec = time.time()
-    now_pc_ms = now_pc_sec * 1000.0
-    t_pc_start_ms = round(now_pc_ms, 3)
-
-    fieldname = FIELD_START_META_T_PC_MS
-    values = {fieldname: t_pc_start_ms}
-    write_record(writer_start_meta, [fieldname], values)
-    print(f"{fieldname}: {t_pc_start_ms}")
+def now_t_pc_ms() -> float:
+    now_t_pc_sec = time.time()
+    now_t_pc_ms = now_t_pc_sec * 1000.0
+    return round(now_t_pc_ms, 3)
 
 
-def process_event_stream(ser, writer_max, writer_mpu, fh_log, writer_start_meta, flush_targets, stats) -> None:
+def write_start_meta(path: Path, channel_first_sample_t_pc_ms: dict[str, int | float]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["channel", "t_pc_ms"])
+        writer.writerows(channel_first_sample_t_pc_ms.items())
+    print(f"First samples: {channel_first_sample_t_pc_ms}")
+
+
+def process_event_stream(ser, writer_max, writer_mpu, fh_log, flush_targets, stats) -> None:
     """Processes the event stream from ser. Events come in two types (MAX, MPU) with different attributes.
         We construct the current event and write it to the file corresponding to the event type.
         Only completed samples are written to the file.
@@ -156,8 +158,6 @@ def process_event_stream(ser, writer_max, writer_mpu, fh_log, writer_start_meta,
         CSV writer that will write MPU events
     fh_log : file_handle
         file_handle corresponding to the log file
-    writer_start_meta : CSV writer
-        CSV writer that will write start meta
     flush_targets : list
         the list of targets to flush (e.g. [fh_log])
     stats : Stats
@@ -166,7 +166,6 @@ def process_event_stream(ser, writer_max, writer_mpu, fh_log, writer_start_meta,
 
     current = SampleBuffer()
     last_flush = time.monotonic()
-    is_first_sample = True
 
     while True:
         raw = ser.readline()
@@ -246,7 +245,10 @@ def process_event_stream(ser, writer_max, writer_mpu, fh_log, writer_start_meta,
             current.reset()
             continue
 
-        if key == expected_fields[-1]: # the last field expected for this type
+        if key == expected_fields[-2]: # the last field expected for this type that comes from the stream
+            # the last field 't_pc_ms' does not arrive via stream; we set it here for further processing
+            current.values[expected_fields[-1]] = now_t_pc_ms()
+
             if (
                     current.event_type is None
                     or len(current.values) != len(expected_fields)
@@ -261,10 +263,6 @@ def process_event_stream(ser, writer_max, writer_mpu, fh_log, writer_start_meta,
                 )
                 current.reset()
                 continue
-
-            if is_first_sample:
-                log_start_meta(writer_start_meta)
-                is_first_sample = False
 
             if event_type == "MAX":
                 write_record(writer_max, FIELDS_MAX_EVENT, current.values)
@@ -297,25 +295,23 @@ def main():
     now = datetime.now()
     session_number = f"{now:%Y%m%d_%H%M%S_%f}"
     create_session_dir(session_number)
-    file_max, file_mpu, file_log, file_start_meta = get_session_init_files_for_recording(session_number)
+    file_max, file_mpu, file_log = get_session_init_files_for_recording(session_number)
 
     try:
         with (
             file_max.open("a", newline="", encoding="utf-8") as fh_max,
             file_mpu.open("a", newline="", encoding="utf-8") as fh_mpu,
             file_log.open("a", newline="", encoding="utf-8") as fh_log,
-            file_start_meta.open("a", newline="", encoding="utf-8") as fh_start_meta,
             serial.Serial(port, BAUD, timeout=1.0) as ser
         ):
             writer_max = prepare_csv(fh_max, FIELDS_MAX_EVENT)
             writer_mpu = prepare_csv(fh_mpu, FIELDS_MPU_EVENT)
-            writer_start_meta = prepare_csv(fh_start_meta, [FIELD_START_META_T_PC_MS])
-            flush_targets = [fh_max, fh_mpu, fh_log, fh_start_meta]
+            flush_targets = [fh_max, fh_mpu, fh_log]
 
             try:
                 print(f"Listening on {port} at baud rate {BAUD} started at {datetime.now():%Y%m%d_%H%M%S_%f}. "
                       f"Session number: {session_number}")
-                process_event_stream(ser, writer_max, writer_mpu, fh_log, writer_start_meta, flush_targets, stats)
+                process_event_stream(ser, writer_max, writer_mpu, fh_log, flush_targets, stats)
             finally:
                 print(f"Listening on {port} at baud rate {BAUD} finished at {datetime.now():%Y%m%d_%H%M%S_%f}")
                 flush_all(flush_targets)
@@ -333,7 +329,7 @@ def main():
         f"mpu_accepted = {stats.mpu_accepted}, errors = {stats.errors}"
     )
 
-    print(f"Files: '{file_max.name}', '{file_mpu.name}', '{file_log.name}', '{file_start_meta.name}'")
+    print(f"Files: '{file_max.name}', '{file_mpu.name}', '{file_log.name}'")
 
 
 if __name__ == "__main__":
