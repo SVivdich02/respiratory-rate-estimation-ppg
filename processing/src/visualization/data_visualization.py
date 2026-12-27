@@ -3,13 +3,12 @@ from plotly.subplots import make_subplots
 from scipy import signal
 
 from constants import MAX_NAME, MPU_NAME, BREATHING_NAME
-from utils.session_io import list_sessions, load_session, load_session_parquet, save_plot_html, \
-    load_session_breathing_data
+from utils.session_io import list_sessions, save_plot_html, load_session_base_state, load_session_pr_state
 
 
 def visualize_raw_session(session_number):
     # load MPU and MAX data for the session
-    df_max, df_mpu, _ = load_session(session_number)
+    df_max, df_mpu, _ = load_session_base_state(session_number)
 
     plots = {
         "Red": (df_max, ["red"]),
@@ -53,7 +52,7 @@ def visualize_raw_session(session_number):
 
 
 def visualize_processed_session(session_number, channel):
-    df = load_session_parquet(session_number, channel)
+    df = load_session_pr_state(session_number, channel)
 
     if channel == MAX_NAME:
         plots = {
@@ -162,16 +161,16 @@ def visualize_steps(session_number, steps: dict, channel, fs):
     save_plot_html(session_number=session_number, fig=fig, filename=f"plot_steps_{channel}_{session_number}.html", folder="steps_session_visualization", type="visualization")
 
 
-def visualize_raw_and_processed_breathing_session(session_number):
-    df_breathing_raw = load_session_breathing_data(session_number)
-    df_breathing = load_session_parquet(session_number, BREATHING_NAME)
+def visualize_base_and_processed_breathing_session(session_number):
+    _, _, df_breathing_base = load_session_base_state(session_number)
+    df_breathing_processed = load_session_pr_state(session_number, BREATHING_NAME)
 
     fig = make_subplots(specs=[[{"secondary_y": True}]])
 
     fig.add_trace(
         go.Scatter(
-            x=df_breathing_raw["t_pc_ms"],
-            y=df_breathing_raw["sine_val"],
+            x=df_breathing_base["t_pc_ms"],
+            y=df_breathing_base["sine_val"],
             mode="lines",
             name="Raw breathing: sine_val",
         ),
@@ -180,8 +179,8 @@ def visualize_raw_and_processed_breathing_session(session_number):
 
     fig.add_trace(
         go.Scatter(
-            x=df_breathing["t_pc_ms"],
-            y=df_breathing["sine_val"],
+            x=df_breathing_processed["t_pc_ms"],
+            y=df_breathing_processed["sine_val"],
             mode="lines",
             name="Processed breathing: sine_val",
         ),
@@ -203,12 +202,12 @@ def visualize_raw_and_processed_breathing_session(session_number):
 
 
 def visualize_mpu_and_processed_breathing_session(session_number):
-    df_mpu = load_session_parquet(session_number, MPU_NAME)
+    df_mpu = load_session_pr_state(session_number, MPU_NAME)
 
     # todo Sofia: check and test
     df_mpu["a_z"] = -df_mpu["a_z"]
 
-    df_breathing = load_session_parquet(session_number, BREATHING_NAME)
+    df_breathing = load_session_pr_state(session_number, BREATHING_NAME)
 
     colors = {
         "warm-up": "rgba(253, 205, 172, 0.35)",
@@ -305,4 +304,4 @@ def visualize_session(session_number: str):
     visualize_processed_session(session_number, MAX_NAME)
     visualize_processed_session(session_number, MPU_NAME)
     visualize_mpu_and_processed_breathing_session(session_number)
-    visualize_raw_and_processed_breathing_session(session_number)
+    visualize_base_and_processed_breathing_session(session_number)

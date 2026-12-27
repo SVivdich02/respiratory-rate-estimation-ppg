@@ -2,7 +2,7 @@ import pandas as pd
 
 from constants import MAX_CHANNELS, MAX_NAME, MPU_CHANNELS, MPU_NAME
 from preprocessing.config import MaxPreprocessingConfig, MpuPreprocessingConfig
-from utils.session_io import list_sessions, load_session_parquet, save_session_validation_report, load_session
+from utils.session_io import list_sessions, save_session_validation_report, load_session_base_state, load_session_pr_state
 from validation.config import get_max_mpu_validation_config, MaxMpuValidationConfig, BreathingValidationConfig, \
     get_breathing_validation_config
 
@@ -14,9 +14,9 @@ def validate_all_sessions():
 
 
 def validate_session(session_number: str):
-    df_max, df_mpu, df_breathing = load_session(session_number)
-    df_max_processed = load_session_parquet(session_number, MAX_NAME)
-    df_mpu_processed = load_session_parquet(session_number, MPU_NAME)
+    df_max, df_mpu, df_breathing = load_session_base_state(session_number)
+    df_max_processed = load_session_pr_state(session_number, MAX_NAME)
+    df_mpu_processed = load_session_pr_state(session_number, MPU_NAME)
 
     max_mpu_config = get_max_mpu_validation_config()
     breathing_config = get_breathing_validation_config()

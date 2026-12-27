@@ -2,14 +2,21 @@ import numpy as np
 import pandas as pd
 
 from constants import BREATHING_CHANNELS_INTERP
+from preprocessing.common import trim_edges
+from preprocessing.config import TrimEdgesFilterConfig, get_breathing_data_preprocessing_config
 from utils.session_io import save_breathing_intervals, load_breathing_intervals
 
 
 def preprocess_breathing_session(
         df_breathing: pd.DataFrame,
         df_mpu: pd.DataFrame,
-        session_number: str
+        session_number: str,
+        target_fs: float
 ) -> pd.DataFrame:
+    # params
+    config = get_breathing_data_preprocessing_config()
+    trim_edges_config: TrimEdgesFilterConfig = config.trim_edges_filter
+
     _build_and_save_original_intervals(df_breathing, session_number)
 
     df_breathing_processed = _interpolate_onto_target_grid(
@@ -19,6 +26,8 @@ def preprocess_breathing_session(
         "mpu_t_pc_ms",
         BREATHING_CHANNELS_INTERP
     )
+
+    # df_breathing_processed = trim_edges(df_breathing_processed, target_fs, trim_edges_config)
 
     intervals = load_breathing_intervals(session_number)
 

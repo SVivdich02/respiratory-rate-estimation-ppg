@@ -6,7 +6,7 @@ from feature_extraction.models import MaxWindowResult, WindowResult
 from feature_extraction.windowing import get_windows
 from feature_extraction.ppg_features.ppg_feeatures_extract import extract_ppg_biomarkers_for_window
 from feature_extraction.rsp_features.rsp_features_extract import extract_rsp_features_for_window
-from utils.session_io import list_sessions, load_session_parquet
+from utils.session_io import list_sessions, load_session_pr_state
 
 
 def _extract_features_for_session(
@@ -78,8 +78,8 @@ def extract_features_for_all_sessions() -> dict[str, list[WindowResult]]:
 
 
 def extract_features_for_session(session_number: str) -> list[WindowResult]:
-    df_max = load_session_parquet(session_number=session_number, channel=MAX_NAME)
-    df_mpu = load_session_parquet(session_number=session_number, channel=MPU_NAME)
+    df_max = load_session_pr_state(session_number=session_number, channel=MAX_NAME)
+    df_mpu = load_session_pr_state(session_number=session_number, channel=MPU_NAME)
 
     config_max = MaxFeatureConfig()
     config_mpu = MpuFeatureConfig()

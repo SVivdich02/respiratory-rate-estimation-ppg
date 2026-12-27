@@ -49,6 +49,11 @@ class MpuPreprocessingConfig:
     )
 
 
+@dataclass(frozen=True)
+class BreathingDataPreprocessingConfig:
+    trim_edges_filter: TrimEdgesFilterConfig = field(default_factory=TrimEdgesFilterConfig)
+
+
 @lru_cache(maxsize=1)
 def get_max_preprocessing_config() -> MaxPreprocessingConfig:
     return MaxPreprocessingConfig()
@@ -57,6 +62,11 @@ def get_max_preprocessing_config() -> MaxPreprocessingConfig:
 @lru_cache(maxsize=1)
 def get_mpu_preprocessing_config() -> MpuPreprocessingConfig:
     return MpuPreprocessingConfig()
+
+
+@lru_cache(maxsize=1)
+def get_breathing_data_preprocessing_config() -> BreathingDataPreprocessingConfig:
+    return BreathingDataPreprocessingConfig()
 
 
 @lru_cache(maxsize=1)

@@ -4,7 +4,7 @@ from constants import MAX_CHANNELS, MPU_CHANNELS
 from preprocessing.common import get_common_time_range, resample_to_uniform
 from preprocessing.config import get_common_preprocessing_config
 from preprocessing.max.preprocessing_max import invert_signal
-from utils.session_io import list_sessions, load_session
+from utils.session_io import list_sessions, load_session_base_state
 from visualization.experiments_visualization import visualize_filter_cutoffs, visualize_filter_orders
 from experiments.config import get_max_experiment_config, BandpassFilterExperimentConfig, get_mpu_experiment_config
 
@@ -99,7 +99,7 @@ def experiment_preprocess_values_all_sessions():
 
 
 def experiment_preprocess_values_session(session_number: str):
-    df_max, df_mpu, _ = load_session(session_number)
+    df_max, df_mpu, _ = load_session_base_state(session_number)
 
     # common processing params
     common_preprocessing_config = get_common_preprocessing_config()

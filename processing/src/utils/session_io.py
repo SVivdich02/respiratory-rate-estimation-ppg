@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from utils.df_utils import clip_to_reference_t_pc_ms
+from constants import MAX_NAME, MPU_NAME, BREATHING_NAME
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = ROOT_DIR / "recorded_data"
@@ -39,60 +39,42 @@ def list_sessions() -> list[str]:
     ]
 
 
-def _load_clipped_session(session_number: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def load_session_raw_state(session_number: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     session_dir = get_session_dir(session_number)
-
     df_max = pd.read_csv(session_dir / f"max_{session_number}.csv")
     df_mpu = pd.read_csv(session_dir / f"mpu_{session_number}.csv")
     df_breathing = pd.read_csv(session_dir / f"breathing_data_{session_number}.csv")
-
-    df_max_clipped = clip_to_reference_t_pc_ms(df_max, df_breathing, "max_t_pc_ms")
-    df_mpu_clipped = clip_to_reference_t_pc_ms(df_mpu, df_breathing, "mpu_t_pc_ms")
-
-    _save_df_to_csv(df_max_clipped, session_dir / f"max_clipped_{session_number}.csv")
-    _save_df_to_csv(df_mpu_clipped, session_dir / f"mpu_clipped_{session_number}.csv")
-
-    first_time = min(df_max_clipped["max_t_ms"].iloc[0], df_mpu_clipped["mpu_t_ms"].iloc[0])
-    df_max_clipped["t_s"] = (df_max_clipped["max_t_ms"] - first_time) / 1000
-    df_mpu_clipped["t_s"] = (df_mpu_clipped["mpu_t_ms"] - first_time) / 1000
-
-    return df_max_clipped, df_mpu_clipped, df_breathing
-
-
-# todo Sofia: rewrite it
-def load_session(session_number: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    session_dir = get_session_dir(session_number)
-
-    max_clipped_path = session_dir / f"max_clipped_{session_number}.csv"
-    if not max_clipped_path.exists():
-        return _load_clipped_session(session_number)
-
-    df_max = pd.read_csv(session_dir / f"max_clipped_{session_number}.csv")
-    df_mpu = pd.read_csv(session_dir / f"mpu_clipped_{session_number}.csv")
-    df_breathing = pd.read_csv(session_dir / f"breathing_data_{session_number}.csv")
-
-    first_time = min(df_max["max_t_ms"].iloc[0], df_mpu["mpu_t_ms"].iloc[0])
-    df_max["t_s"] = (df_max["max_t_ms"] - first_time) / 1000
-    df_mpu["t_s"] = (df_mpu["mpu_t_ms"] - first_time) / 1000
-
     return df_max, df_mpu, df_breathing
 
 
-def load_session_parquet(session_number: str, channel: str) -> pd.DataFrame:
+def load_session_base_state(session_number: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    df_max = _load_session_state_parquet(session_number, MAX_NAME, "base")
+    df_mpu = _load_session_state_parquet(session_number, MPU_NAME, "base")
+    df_breathing = _load_session_state_parquet(session_number, BREATHING_NAME, "base")
+    return df_max, df_mpu, df_breathing
+
+
+def load_session_pr_state(session_number: str, channel: str) -> pd.DataFrame:
+    return _load_session_state_parquet(session_number, channel, "pr")
+
+
+def _load_session_state_parquet(session_number: str, channel: str, state: str) -> pd.DataFrame:
     session_dir = get_session_dir(session_number)
-    df = pd.read_parquet(session_dir / f"{channel}_{session_number}_pr.parquet", engine='pyarrow')
+    df = pd.read_parquet(session_dir / f"{channel}_{session_number}_{state}.parquet", engine='pyarrow')
     return df
 
 
-def load_session_breathing_data(session_number: str) -> pd.DataFrame:
-    session_dir = get_session_dir(session_number)
-    df = pd.read_csv(session_dir / f"breathing_data_{session_number}.csv")
-    return df
+def save_session_base_state(df, session_number: str, channel: str) -> None:
+    _save_session_state_parquet(df, session_number, channel, "base")
 
 
-def save_session_parquet(df, session_number: str, channel: str) -> None:
+def save_session_pr_state(df, session_number: str, channel: str) -> None:
+    _save_session_state_parquet(df, session_number, channel, "pr")
+
+
+def _save_session_state_parquet(df, session_number: str, channel: str, state: str) -> None:
     session_dir = get_session_dir(session_number)
-    df.to_parquet(session_dir / f"{channel}_{session_number}_pr.parquet", engine='pyarrow')
+    df.to_parquet(session_dir / f"{channel}_{session_number}_{state}.parquet", engine='pyarrow')
 
 
 def save_session_validation_report(session_number: str, report: dict) -> None:
@@ -151,7 +133,3 @@ def save_rows_csv(session_number: str, filename: str, rows: list[dict]):
         writer = csv.DictWriter(file, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
-
-
-def _save_df_to_csv(df: pd.DataFrame, output_path: Path) -> None:
-    df.to_csv(output_path, index=False)
