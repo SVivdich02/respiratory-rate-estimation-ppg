@@ -26,11 +26,11 @@ def main():
             'display.max_colwidth', None,
             'display.float_format', "{:.6f}".format
     ):
-        print(df_max_processed.head(10))
+        print(df_max_processed.head(20))
         print("_______")
-        print(df_mpu_processed.head(10))
+        print(df_mpu_processed.head(20))
         print("_______")
-        print(df_breathing_data_processed.head(10))
+        print(df_breathing_data_processed.head(20))
         print("_______")
 
 

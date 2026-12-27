@@ -4,20 +4,21 @@ import pandas as pd
 from constants import BREATHING_CHANNELS_INTERP
 from preprocessing.common import trim_edges
 from preprocessing.config import TrimEdgesFilterConfig, get_breathing_data_preprocessing_config
-from utils.session_io import save_breathing_intervals, load_breathing_intervals
+from utils.session_io import save_breathing_intervals
 
 
 def preprocess_breathing_session(
         df_breathing: pd.DataFrame,
         df_mpu: pd.DataFrame,
         session_number: str,
+        time_column: str,
         target_fs: float
 ) -> pd.DataFrame:
     # params
     config = get_breathing_data_preprocessing_config()
     trim_edges_config: TrimEdgesFilterConfig = config.trim_edges_filter
 
-    _build_and_save_original_intervals(df_breathing, session_number)
+    intervals = _build_and_save_original_intervals(df_breathing, session_number)
 
     df_breathing_processed = _interpolate_onto_target_grid(
         df_breathing,
@@ -27,14 +28,14 @@ def preprocess_breathing_session(
         BREATHING_CHANNELS_INTERP
     )
 
-    # df_breathing_processed = trim_edges(df_breathing_processed, target_fs, trim_edges_config)
+    df_breathing_processed = _add_labels_and_peaks(df_breathing_processed, intervals)
+    df_breathing_processed = _add_time_column(df_breathing_processed, df_mpu, time_column)
+    df_breathing_processed = trim_edges(df_breathing_processed, target_fs, trim_edges_config)
 
-    intervals = load_breathing_intervals(session_number)
-
-    return _add_labels_and_peaks(df_breathing_processed, intervals)
+    return df_breathing_processed
 
 
-def _build_and_save_original_intervals(df: pd.DataFrame, session_number: str) -> None:
+def _build_and_save_original_intervals(df: pd.DataFrame, session_number: str) -> list[dict]:
     t_values = pd.to_numeric(df["t_pc_ms"], errors="coerce").to_numpy(dtype=float)
     blocks = df["block_type"].astype(str).to_numpy()
     labels = df["sub_label"].astype(str).to_numpy()
@@ -80,22 +81,22 @@ def _build_and_save_original_intervals(df: pd.DataFrame, session_number: str) ->
         })
 
     save_breathing_intervals(session_number, intervals)
+    return intervals
 
 
 def _interpolate_onto_target_grid(
     df_breathing: pd.DataFrame,
     t_column: str,
-    df_grid: pd.DataFrame,
-    column_grid: str,
+    df_target_grid: pd.DataFrame,
+    column_target_grid: str,
     channels: list[str]
 ) -> pd.DataFrame:
-    x_src = df_breathing[t_column].to_numpy(dtype=float)
-    x_target = df_grid[column_grid].to_numpy(dtype=float)
+    t_uniform = df_target_grid[column_target_grid].to_numpy(dtype=float)
 
-    df_uniform = pd.DataFrame({t_column: x_target})
+    df_uniform = pd.DataFrame({t_column: t_uniform})
 
     for channel in channels:
-        df_uniform[channel] = np.interp(x_target, x_src, df_breathing[channel])
+        df_uniform[channel] = np.interp(t_uniform, df_breathing[t_column], df_breathing[channel])
 
     return df_uniform
 
@@ -133,3 +134,45 @@ def _add_labels_and_peaks(
 
     df["peak"] = peaks
     return df
+
+
+def _add_time_column(
+        df_breathing: pd.DataFrame,
+        df_mpu: pd.DataFrame,
+        time_column: str,
+) -> pd.DataFrame:
+    if time_column in df_breathing.columns:
+        raise ValueError(f"Column {time_column} already exists in df_breathing")
+
+    if len(df_breathing) != len(df_mpu):
+        raise ValueError(
+            f"Different number of rows: {len(df_breathing)} (df_breathing) != {len(df_mpu)} (df_mpu)"
+        )
+
+    breathing_t_pc_ms = df_breathing["t_pc_ms"].to_numpy(dtype=float)
+    mpu_t_pc_ms = df_mpu["mpu_t_pc_ms"].to_numpy(dtype=float)
+    if not np.allclose(breathing_t_pc_ms, mpu_t_pc_ms, rtol=0.0, atol=1e-6):
+        raise ValueError(f"df_breathing.t_pc_ms and df_mpu.mpu_t_pc_ms are not equal")
+
+    df_mpu_merge = df_mpu[[time_column, "mpu_t_pc_ms"]].drop_duplicates(subset="mpu_t_pc_ms")
+    if len(df_mpu) != len(df_mpu_merge):
+        raise ValueError("There are duplicates in df_mpu.mpu_t_pc_ms")
+
+    df_breathing = df_breathing.merge(
+        df_mpu_merge,
+        left_on="t_pc_ms",
+        right_on="mpu_t_pc_ms",
+        how="left",
+        validate="one_to_one"
+    )
+    df_breathing = df_breathing.drop(columns=["mpu_t_pc_ms"])
+
+    if not np.allclose(
+            df_breathing[time_column].to_numpy(dtype=float),
+            df_mpu[time_column].to_numpy(dtype=float),
+            rtol=0.0,
+            atol=1e-6
+    ):
+        raise ValueError(f"df_breathing.{time_column} and df_mpu.{time_column} are not equal after merging")
+
+    return df_breathing

@@ -35,5 +35,5 @@ def preprocess_session(session_number: str):
         for ch in MPU_CHANNELS:
             visualize_steps(session_number, steps, channel=ch, fs=target_fs)
 
-    df_breathing_processed = preprocess_breathing_session(df_breathing, df_mpu_interp, session_number, target_fs)
+    df_breathing_processed = preprocess_breathing_session(df_breathing, df_mpu_interp, session_number, time_column, target_fs)
     save_session_pr_state(df_breathing_processed, session_number, channel=BREATHING_NAME)

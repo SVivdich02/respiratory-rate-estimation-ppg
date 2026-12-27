@@ -117,12 +117,6 @@ def save_breathing_intervals(session_number: str, intervals: list[dict]):
     print(f"Saved: {output_path}")
 
 
-def load_breathing_intervals(session_number: str) -> list[dict]:
-    session_dir = get_session_dir(session_number)
-    output_path = session_dir / f"breathing_data_original_intervals_{session_number}.json"
-    return json.loads(output_path.read_text(encoding="utf-8"))
-
-
 def save_rows_csv(session_number: str, filename: str, rows: list[dict]):
     session_dir = get_session_dir(session_number)
     file_path = session_dir / filename
