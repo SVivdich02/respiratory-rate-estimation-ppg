@@ -84,6 +84,13 @@ def save_session_validation_report(session_number: str, report: dict) -> None:
     print(f"Saved: {output_path}")
 
 
+def save_session_validation_report_with_step(session_number: str, report: dict, step: str) -> None:
+    output_path = get_session_dir(session_number) / f"validation_{session_number}_{step}.json"
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=2)
+    print(f"Saved: {output_path}")
+
+
 def save_plot_html(session_number: str, filename: str, fig, type:str, folder: str | None = None) -> None:
     if type == "visualization":
         output_dir = get_session_dir(session_number) / "visualization"
