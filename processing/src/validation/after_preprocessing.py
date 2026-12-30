@@ -4,7 +4,7 @@ import pandas as pd
 from constants import MAX_CHANNELS, MAX_NAME, MPU_CHANNELS, MPU_NAME, BREATHING_NAME
 from preprocessing.config import MaxPreprocessingConfig, MpuPreprocessingConfig
 from utils.session_io import list_sessions, load_session_pr_state, save_session_validation_report_with_step
-from validation.config import get_max_mpu_validation_config, MaxMpuValidationConfig
+from validation.config import get_max_after_pr_config, get_mpu_after_pr_config, MaxAfterPrConfig, MpuAfterPrConfig
 
 
 def validate_after_preprocessing_all_sessions():
@@ -13,18 +13,24 @@ def validate_after_preprocessing_all_sessions():
         validate_after_preprocessing_session(session_number)
 
 
+# todo Sofia:
+#  1) transfer column names (t_s, max_t_pc_ms, etc.) to the config
+#  2) should we move the quality estimation from the preprocessing stage to here?
+#  3) should we add more checks for breathing?
 def validate_after_preprocessing_session(session_number: str):
     df_max_processed = load_session_pr_state(session_number, MAX_NAME)
     df_mpu_processed = load_session_pr_state(session_number, MPU_NAME)
     df_breathing_processed = load_session_pr_state(session_number, BREATHING_NAME)
 
-    max_mpu_config = get_max_mpu_validation_config()
+    max_config = get_max_after_pr_config()
+    mpu_config = get_mpu_after_pr_config()
 
     report = _validate_session(
         df_max_processed,
         df_mpu_processed,
         df_breathing_processed,
-        max_mpu_config,
+        max_config,
+        mpu_config,
         session_number
     )
     save_session_validation_report_with_step(session_number, report, "after_preprocessing")
@@ -34,11 +40,12 @@ def _validate_session(
         df_max_processed: pd.DataFrame,
         df_mpu_processed: pd.DataFrame,
         df_breathing_processed: pd.DataFrame,
-        max_mpu_config: MaxMpuValidationConfig,
+        max_config: MaxAfterPrConfig,
+        mpu_config: MpuAfterPrConfig,
         session_number: str
 ):
-    max_report = _validate_max(df_max_processed, max_mpu_config)
-    mpu_report = _validate_mpu(df_mpu_processed, max_mpu_config)
+    max_report = _validate_max(df_max_processed, max_config)
+    mpu_report = _validate_mpu(df_mpu_processed, mpu_config)
     breathing_report = _validate_breathing(df_breathing_processed)
 
     row_counts_and_index_report = _check_row_counts_and_index(
@@ -231,7 +238,7 @@ def _check_t_s_exact_match_if_available(
 
 def _validate_max(
         df_processed: pd.DataFrame,
-        config: MaxMpuValidationConfig,
+        config: MaxAfterPrConfig,
 ):
     # params
     mean_quality_threshold = config.mean_quality_threshold
@@ -255,7 +262,7 @@ def _validate_max(
 
 def _validate_mpu(
         df_processed: pd.DataFrame,
-        config: MaxMpuValidationConfig,
+        config: MpuAfterPrConfig,
 ):
     # params
     mean_quality_threshold = config.mean_quality_threshold

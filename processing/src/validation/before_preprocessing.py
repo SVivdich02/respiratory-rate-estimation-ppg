@@ -1,9 +1,9 @@
 import pandas as pd
 
-from constants import MAX_CHANNELS, MAX_NAME, MPU_CHANNELS, MPU_NAME
+from constants import MAX_CHANNELS, MPU_CHANNELS
 from utils.session_io import list_sessions, load_session_base_state, save_session_validation_report_with_step
-from validation.config import get_max_mpu_validation_config, MaxMpuValidationConfig, BreathingValidationConfig, \
-    get_breathing_validation_config
+from validation.config import get_common_before_pr_config, get_mpu_before_pr_config, get_max_before_pr_config, \
+    get_breathing_before_pr_config, CommonBeforePrConfig, MaxBeforePrConfig, MpuBeforePrConfig, BreathingBeforePrConfig
 
 
 def validate_before_preprocessing_all_sessions():
@@ -15,14 +15,18 @@ def validate_before_preprocessing_all_sessions():
 def validate_before_preprocessing_session(session_number: str):
     df_max, df_mpu, df_breathing = load_session_base_state(session_number)
 
-    max_mpu_config = get_max_mpu_validation_config()
-    breathing_config = get_breathing_validation_config()
+    common_config = get_common_before_pr_config()
+    max_config = get_max_before_pr_config()
+    mpu_config = get_mpu_before_pr_config()
+    breathing_config = get_breathing_before_pr_config()
 
     report = _validate_session(
         df_max,
         df_mpu,
         df_breathing,
-        max_mpu_config,
+        common_config,
+        max_config,
+        mpu_config,
         breathing_config,
         session_number
     )
@@ -33,22 +37,26 @@ def _validate_session(
         df_max: pd.DataFrame,
         df_mpu: pd.DataFrame,
         df_breathing: pd.DataFrame,
-        max_mpu_config: MaxMpuValidationConfig,
-        breathing_config: BreathingValidationConfig,
+        common_config: CommonBeforePrConfig,
+        max_config: MaxBeforePrConfig,
+        mpu_config: MpuBeforePrConfig,
+        breathing_config: BreathingBeforePrConfig,
         session_number: str
 ):
     max_report = _validate_sensor(
         df_max,
-        max_mpu_config,
+        common_config,
+        dt_us_column=max_config.dt_us_column,
         channels=MAX_CHANNELS,
-        name=MAX_NAME
+        min_val=max_config.min_signal_value,
+        max_val=max_config.max_signal_value
     )
 
     mpu_report = _validate_sensor(
         df_mpu,
-        max_mpu_config,
-        channels=MPU_CHANNELS,
-        name=MPU_NAME
+        common_config,
+        dt_us_column=mpu_config.dt_us_column,
+        channels=MPU_CHANNELS
     )
 
     breathing_report = _validate_breathing_data(df_breathing, breathing_config)
@@ -67,20 +75,20 @@ def _validate_session(
 
 def _validate_sensor(
         df: pd.DataFrame,
-        config: MaxMpuValidationConfig,
+        common_config: CommonBeforePrConfig,
+        dt_us_column: str,
         channels: list[str],
-        name: str,
+        min_val: int | None = None,
+        max_val: int | None = None,
 ):
     # params
-    time_column = config.time_column
-    dt_us_column = config.dt_us_column(name)
-    target_fs = config.target_fs
-    tolerance_percent = config.tolerance_percent
-    max_jitter_ms = config.max_jitter_ms
-    gap_threshold_ms = config.gap_threshold_ms
-    max_allowed_gaps = config.max_allowed_gaps
-    flatline_min_samples = config.flatline_min_samples
-    min_val, max_val = config.min_signal_value(name), config.max_signal_value(name)
+    time_column = common_config.time_column
+    target_fs = common_config.target_fs
+    tolerance_percent = common_config.tolerance_percent
+    max_jitter_ms = common_config.max_jitter_ms
+    gap_threshold_ms = common_config.gap_threshold_ms
+    max_allowed_gaps = common_config.max_allowed_gaps
+    flatline_min_samples = common_config.flatline_min_samples
 
     # validation checks
     sr = _check_sampling_rate(df, time_column, target_fs, tolerance_percent)
@@ -107,13 +115,13 @@ def _validate_sensor(
 
 def _validate_breathing_data(
     df: pd.DataFrame,
-    config: BreathingValidationConfig,
+    breathing_config: BreathingBeforePrConfig,
 ):
     # params
-    time_column = config.time_column
+    t_pc_ms_column = breathing_config.t_pc_ms_column
 
     # validation checks
-    ta = _check_time_axis_breathing(df, time_column)
+    ta = _check_time_axis_breathing(df, t_pc_ms_column)
 
     checks = [ta["status"]]
     overall = "FAIL" if "FAIL" in checks else "PASS"
@@ -167,6 +175,7 @@ def _check_time_axis(
     dt_ms = df[dt_col] / 1000.0
     jitter_ms = float(dt_ms.std())
     #TODO: add with time the same validation
+    # todo Sofia: add validation for t_s, max/mpu_t_pc_ms, max/mpu_dt_us
     status = "PASS" if (jitter_ms < max_jitter_ms and non_monotonic_count == 0) else "FAIL"
 
     return {
@@ -312,6 +321,7 @@ def _extract_segments(df, mask, time_col, reason, channel, min_samples=1):
     return segments
 
 
+# todo Sofia: can we use _check_time_axis? can we check NaN, inf values in time columns?
 def _check_time_axis_breathing(
         df: pd.DataFrame,
         time_col: str,
