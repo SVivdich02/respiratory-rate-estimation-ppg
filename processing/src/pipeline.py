@@ -1,6 +1,5 @@
 import pandas as pd
 
-from constants import MAX_NAME, MPU_NAME, BREATHING_NAME
 from preparation.raw_session_prep import prepare_all_sessions, prepare_session
 from preprocessing.preprocessing import preprocess_all_sessions, preprocess_session
 from experiments.preprocessing_values import experiment_preprocess_values_all_sessions, \
@@ -23,9 +22,7 @@ def main():
     preprocess_session(session_number)
     validate_after_preprocessing_session(session_number)
 
-    df_max_processed = load_session_pr_state(session_number, MAX_NAME)
-    df_mpu_processed = load_session_pr_state(session_number, MPU_NAME)
-    df_breathing_data_processed = load_session_pr_state(session_number, BREATHING_NAME)
+    df_max_processed, df_mpu_processed, df_breathing_processed = load_session_pr_state(session_number)
 
     with pd.option_context(
             'display.max_columns', None,
@@ -37,7 +34,7 @@ def main():
         print("_______")
         print(df_mpu_processed.head(20))
         print("_______")
-        print(df_breathing_data_processed.head(20))
+        print(df_breathing_processed.head(20))
         print("_______")
 
 

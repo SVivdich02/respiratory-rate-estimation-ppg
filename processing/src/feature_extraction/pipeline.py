@@ -1,6 +1,5 @@
 import pandas as pd
 
-from constants import MAX_NAME, MPU_NAME
 from feature_extraction.config import MpuFeatureConfig, MaxFeatureConfig
 from feature_extraction.models import MaxWindowResult, WindowResult
 from feature_extraction.windowing import get_windows
@@ -78,8 +77,7 @@ def extract_features_for_all_sessions() -> dict[str, list[WindowResult]]:
 
 
 def extract_features_for_session(session_number: str) -> list[WindowResult]:
-    df_max = load_session_pr_state(session_number=session_number, channel=MAX_NAME)
-    df_mpu = load_session_pr_state(session_number=session_number, channel=MPU_NAME)
+    df_max, df_mpu, _ = load_session_pr_state(session_number)
 
     config_max = MaxFeatureConfig()
     config_mpu = MpuFeatureConfig()

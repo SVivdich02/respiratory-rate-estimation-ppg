@@ -54,8 +54,16 @@ def load_session_base_state(session_number: str) -> tuple[pd.DataFrame, pd.DataF
     return df_max, df_mpu, df_breathing
 
 
-def load_session_pr_state(session_number: str, channel: str) -> pd.DataFrame:
-    return _load_session_state_parquet(session_number, channel, "pr")
+def load_session_pr_state(session_number: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    df_max = _load_session_state_parquet(session_number, MAX_NAME, "pr")
+    df_mpu = _load_session_state_parquet(session_number, MPU_NAME, "pr")
+    df_breathing = _load_session_state_parquet(session_number, BREATHING_NAME, "pr")
+    return df_max, df_mpu, df_breathing
+
+
+def load_session_pr_state_by_name(session_number: str, channel: str) -> pd.DataFrame:
+    df = _load_session_state_parquet(session_number, channel, "pr")
+    return df
 
 
 def _load_session_state_parquet(session_number: str, channel: str, state: str) -> pd.DataFrame:

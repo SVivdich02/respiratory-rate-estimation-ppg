@@ -3,7 +3,8 @@ from plotly.subplots import make_subplots
 from scipy import signal
 
 from constants import MAX_NAME, MPU_NAME, BREATHING_NAME
-from utils.session_io import list_sessions, save_plot_html, load_session_base_state, load_session_pr_state
+from utils.session_io import list_sessions, save_plot_html, load_session_base_state, load_session_pr_state_by_name, \
+    load_session_pr_state
 
 
 def visualize_raw_session(session_number):
@@ -52,7 +53,7 @@ def visualize_raw_session(session_number):
 
 
 def visualize_processed_session(session_number, channel):
-    df = load_session_pr_state(session_number, channel)
+    df = load_session_pr_state_by_name(session_number, channel)
 
     if channel == MAX_NAME:
         plots = {
@@ -163,7 +164,7 @@ def visualize_steps(session_number, steps: dict, channel, fs):
 
 def visualize_base_and_processed_breathing_session(session_number):
     _, _, df_breathing_base = load_session_base_state(session_number)
-    df_breathing_processed = load_session_pr_state(session_number, BREATHING_NAME)
+    df_breathing_processed = load_session_pr_state_by_name(session_number, BREATHING_NAME)
 
     fig = make_subplots(specs=[[{"secondary_y": True}]])
 
@@ -201,13 +202,11 @@ def visualize_base_and_processed_breathing_session(session_number):
                    folder="processed_session_visualization", type="visualization")
 
 
-def visualize_mpu_and_processed_breathing_session(session_number):
-    df_mpu = load_session_pr_state(session_number, MPU_NAME)
+def visualize_mpu_and_breathing_session(session_number):
+    _, df_mpu, df_breathing = load_session_pr_state(session_number)
 
-    # todo Sofia: check and test
+    # todo Sofia: check and test; can we move it to the preprocessing stage?
     df_mpu["a_z"] = -df_mpu["a_z"]
-
-    df_breathing = load_session_pr_state(session_number, BREATHING_NAME)
 
     colors = {
         "warm-up": "rgba(253, 205, 172, 0.35)",
@@ -303,5 +302,5 @@ def visualize_session(session_number: str):
     visualize_raw_session(session_number)
     visualize_processed_session(session_number, MAX_NAME)
     visualize_processed_session(session_number, MPU_NAME)
-    visualize_mpu_and_processed_breathing_session(session_number)
+    visualize_mpu_and_breathing_session(session_number)
     visualize_base_and_processed_breathing_session(session_number)

@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from constants import MAX_CHANNELS, MAX_NAME, MPU_CHANNELS, MPU_NAME, BREATHING_NAME
+from constants import MAX_CHANNELS, MPU_CHANNELS
 from preprocessing.config import MaxPreprocessingConfig, MpuPreprocessingConfig
 from utils.session_io import list_sessions, load_session_pr_state, save_session_validation_report_with_step
 from validation.config import get_max_after_pr_config, get_mpu_after_pr_config, MaxAfterPrConfig, MpuAfterPrConfig
@@ -18,9 +18,7 @@ def validate_after_preprocessing_all_sessions():
 #  2) should we move the quality estimation from the preprocessing stage to here?
 #  3) should we add more checks for breathing?
 def validate_after_preprocessing_session(session_number: str):
-    df_max_processed = load_session_pr_state(session_number, MAX_NAME)
-    df_mpu_processed = load_session_pr_state(session_number, MPU_NAME)
-    df_breathing_processed = load_session_pr_state(session_number, BREATHING_NAME)
+    df_max_processed, df_mpu_processed, df_breathing_processed = load_session_pr_state(session_number)
 
     max_config = get_max_after_pr_config()
     mpu_config = get_mpu_after_pr_config()
