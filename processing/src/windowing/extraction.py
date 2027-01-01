@@ -26,7 +26,7 @@ def extract_windows(session_number: str) -> None:
     t_values = t_series.to_numpy(dtype=float)
     n_total = len(t_values)
 
-    win_samples = int(round(window_length_s * fs))
+    win_samples = window_length_s * fs
     step_samples = max(1, int(round(win_samples * (1.0 - window_overlap_percent))))
 
     max_selected = _select_channels(df_max_processed, max_config.channels_for_saving, MAX_NAME, time_column)
@@ -57,7 +57,7 @@ def extract_windows(session_number: str) -> None:
 
         window_id = f"{start_idx}_{end_idx}_{t_values[start_idx]:.0f}_{t_values[end_idx]:.0f}"
 
-        is_valid, out = _validate_window(df_window, window_id, int(fs), max_diff)
+        is_valid, out = _validate_window(df_window, window_id, fs, max_diff)
         save_window(session_number, window_id, is_valid, out)
         if is_valid:
             valid_count += 1
@@ -118,6 +118,10 @@ def _check_mpu_and_breathing_references(
 
     peaks = np.asarray(info.get("RSP_Peaks", []), dtype=int)
     troughs = np.asarray(info.get("RSP_Troughs", []), dtype=int)
+
+    peaks = peaks[(peaks >= 0) & (peaks < len(a_z_values))]
+    troughs = troughs[(troughs >= 0) & (troughs < len(a_z_values))]
+
     mpu_count = len(peaks)
     out["reference_mpu"] = mpu_count
 

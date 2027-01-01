@@ -43,11 +43,11 @@ class BreathingWindowingConfig:
 
 @dataclass(frozen=True)
 class WindowingConfig:
-    fs: float = 100.0
+    fs: int = 100
     window_length_s: int = 15
     window_overlap_percent: float = 0.1
     time_column: str = "t_s"
-    mpu_breathing_max_diff: int = 2
+    mpu_breathing_max_diff: int = 1
     max_config: MaxWindowingConfig = field(default_factory=MaxWindowingConfig)
     mpu_config: MpuWindowingConfig = field(default_factory=MpuWindowingConfig)
     breathing_config: BreathingWindowingConfig = field(default_factory=BreathingWindowingConfig)
