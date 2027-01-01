@@ -35,6 +35,7 @@ def extract_windows(session_number: str) -> None:
 
     valid_count = 0
     invalid_count = 0
+    idx = 0
     for start_idx in range(0, n_total - win_samples, step_samples):
         end_idx = start_idx + win_samples
         sl = slice(start_idx, end_idx + 1) # both boundaries are included
@@ -55,7 +56,7 @@ def extract_windows(session_number: str) -> None:
                 f"Window [{start_idx}:{end_idx}] has a duration of [{duration:.6f}] s instead of [{window_length_s:.6f}] s"
             )
 
-        window_id = f"{start_idx}_{end_idx}_{t_values[start_idx]:.0f}_{t_values[end_idx]:.0f}"
+        window_id = f"{idx}_{start_idx}_{end_idx}_{t_values[start_idx]:.0f}_{t_values[end_idx]:.0f}"
 
         is_valid, out = _validate_window(df_window, window_id, fs, max_diff)
         save_window(session_number, window_id, is_valid, out)
@@ -63,6 +64,8 @@ def extract_windows(session_number: str) -> None:
             valid_count += 1
         else:
             invalid_count += 1
+
+        idx += 1
 
     total_count = valid_count + invalid_count
     valid_percent = (valid_count / total_count * 100.0) if total_count > 0 else 0.0

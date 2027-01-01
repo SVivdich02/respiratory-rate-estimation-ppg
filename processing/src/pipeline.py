@@ -11,6 +11,7 @@ from validation.after_preprocessing import validate_after_preprocessing_all_sess
 from validation.before_preprocessing import validate_before_preprocessing_all_sessions, \
     validate_before_preprocessing_session
 from visualization.data_visualization import visualize_all_sessions, visualize_session
+from visualization.window_visualization import plot_window
 from windowing.extraction import extract_windows
 
 
@@ -26,6 +27,8 @@ def main():
 
     df_max_processed, df_mpu_processed, df_breathing_processed = load_session_pr_state(session_number)
     valid_windows = load_valid_windows(session_number)
+
+    plot_window(session_number, "valid_windows", "win_1_2700_5700_29_59.parquet")
 
     with pd.option_context(
             'display.max_columns', None,

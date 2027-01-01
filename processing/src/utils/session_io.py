@@ -156,3 +156,8 @@ def load_valid_windows(session_number: str) -> list[pd.DataFrame]:
     valid_dir = get_session_dir(session_number) / "valid_windows"
     files = sorted(valid_dir.glob("*.parquet"))
     return [pd.read_parquet(path, engine='pyarrow') for path in files]
+
+
+def load_window(session_number: str, folder: str, filename: str) -> pd.DataFrame:
+    path = get_session_dir(session_number) / folder / filename
+    return pd.read_parquet(path, engine='pyarrow')

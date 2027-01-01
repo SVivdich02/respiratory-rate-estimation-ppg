@@ -44,7 +44,7 @@ class BreathingWindowingConfig:
 @dataclass(frozen=True)
 class WindowingConfig:
     fs: int = 100
-    window_length_s: int = 15
+    window_length_s: int = 30
     window_overlap_percent: float = 0.1
     time_column: str = "t_s"
     mpu_breathing_max_diff: int = 1
