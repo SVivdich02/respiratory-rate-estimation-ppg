@@ -5,24 +5,27 @@ from preprocessing.preprocessing import preprocess_all_sessions, preprocess_sess
 from experiments.preprocessing_values import experiment_preprocess_values_all_sessions, \
     experiment_preprocess_values_session
 from feature_extraction.pipeline import extract_features_for_all_sessions, extract_features_for_session
-from utils.session_io import load_session_pr_state
+from utils.session_io import load_session_pr_state, load_valid_windows
 from validation.after_preprocessing import validate_after_preprocessing_all_sessions, \
     validate_after_preprocessing_session
 from validation.before_preprocessing import validate_before_preprocessing_all_sessions, \
     validate_before_preprocessing_session
 from visualization.data_visualization import visualize_all_sessions, visualize_session
+from windowing.extraction import extract_windows
 
 
 def main():
-    session_number = "20261216_160626_088926"
+    session_number = "20261216_154430_772463"
 
     prepare_session(session_number)
 
     validate_before_preprocessing_session(session_number)
     preprocess_session(session_number)
     validate_after_preprocessing_session(session_number)
+    extract_windows(session_number)
 
     df_max_processed, df_mpu_processed, df_breathing_processed = load_session_pr_state(session_number)
+    valid_windows = load_valid_windows(session_number)
 
     with pd.option_context(
             'display.max_columns', None,
@@ -36,6 +39,7 @@ def main():
         print("_______")
         print(df_breathing_processed.head(20))
         print("_______")
+        print(valid_windows[0].head(20))
 
 
 def process_all():

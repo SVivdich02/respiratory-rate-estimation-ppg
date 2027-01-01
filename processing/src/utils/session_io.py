@@ -142,3 +142,17 @@ def save_rows_csv(session_number: str, filename: str, rows: list[dict]):
         writer = csv.DictWriter(file, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
+
+
+def save_window(session_number: str, window_id: str, is_valid: bool, df: pd.DataFrame):
+    session_dir = get_session_dir(session_number)
+    folder = "valid_windows" if is_valid else "invalid_windows"
+    output_dir = session_dir / folder
+    output_dir.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(output_dir / f"win_{window_id}.parquet", engine='pyarrow')
+
+
+def load_valid_windows(session_number: str) -> list[pd.DataFrame]:
+    valid_dir = get_session_dir(session_number) / "valid_windows"
+    files = sorted(valid_dir.glob("*.parquet"))
+    return [pd.read_parquet(path, engine='pyarrow') for path in files]
