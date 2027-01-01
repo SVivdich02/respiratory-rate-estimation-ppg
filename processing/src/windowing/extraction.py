@@ -84,8 +84,11 @@ def _select_channels(
 
 def _validate_window(df: pd.DataFrame, window_id: str, fs: int, max_diff: int) -> tuple[bool, pd.DataFrame]:
     is_valid_block_type = _check_block_type(df, window_id)
+    if not is_valid_block_type:
+        return False, df
+
     is_valid_reference, out = _check_mpu_and_breathing_references(df, window_id, fs, max_diff)
-    return bool(is_valid_block_type and is_valid_reference), out
+    return is_valid_reference, out
 
 
 def _check_block_type(df: pd.DataFrame, window_id: str) -> bool:
